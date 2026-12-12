@@ -36,6 +36,15 @@ export function PresetsProvider({ children }) {
     return created;
   }, []);
 
+  const renamePreset = useCallback(
+    async (id, name) => {
+      const updated = await api.updatePreset(id, { name });
+      setSaved((list) => list.map((p) => (p.id === id ? updated : p)));
+      return updated;
+    },
+    [],
+  );
+
   const deletePreset = useCallback(
     async (id) => {
       const previous = saved;
@@ -63,13 +72,14 @@ export function PresetsProvider({ children }) {
       loading,
       canSave: status === 'online',
       savePreset,
+      renamePreset,
       deletePreset,
       allPresetsOpen,
       openAllPresets,
       closeAllPresets,
       setAllPresetsOpen,
     }),
-    [status, saved, loading, savePreset, deletePreset, allPresetsOpen, openAllPresets, closeAllPresets],
+    [status, saved, loading, savePreset, renamePreset, deletePreset, allPresetsOpen, openAllPresets, closeAllPresets],
   );
 
   return <PresetsContext.Provider value={value}>{children}</PresetsContext.Provider>;

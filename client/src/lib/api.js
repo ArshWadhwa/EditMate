@@ -49,5 +49,6 @@ export const api = {
   health: (signal) => request('/health', { signal }),
   listPresets: () => request('/presets').then((r) => r.presets),
   createPreset: (preset) => request('/presets', { method: 'POST', body: preset }).then((r) => r.preset),
+  updatePreset: (id, patch) => request(`/presets/${id}`, { method: 'PATCH', body: patch }).then((r) => r.preset),
   deletePreset: (id) => request(`/presets/${id}`, { method: 'DELETE' }),
 };

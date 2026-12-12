@@ -34,7 +34,7 @@ export function EditorProvider({ children }) {
   const past = useDocStore((s) => s.past);
   const future = useDocStore((s) => s.future);
   const labels = useDocStore((s) => s.labels);
-  const { adjustments, curves, hsl, wheels, relight, styleDna, masks, geometry, background, layers } = doc;
+  const { adjustments, curves, hsl, wheels, relight, styleDna, geometry, background, layers } = doc;
 
   const [ui, setUi] = useState({
     tool: 'adjust',
@@ -185,7 +185,6 @@ export function EditorProvider({ children }) {
       wheels,
       relight,
       styleDna,
-      masks,
       geometry,
       background,
       layers,
@@ -214,7 +213,7 @@ export function EditorProvider({ children }) {
       ...actions,
     }),
     [
-      image, base, thumbnail, adjustments, curves, hsl, wheels, relight, styleDna, masks,
+      image, base, thumbnail, adjustments, curves, hsl, wheels, relight, styleDna,
       geometry, background, layers, ui, output, maskBase, depthBase, subject, depth, assets,
       past, future, labels, exportedDoc, doc, exporting, exportSettings, exportFormat,
       setExportSettings, openFile, exportImage, actions,

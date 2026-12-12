@@ -2,14 +2,12 @@
  * Root application component managing responsive layout, global shortcuts, and file drop.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageUp, Lock, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Unlock } from 'lucide-react';
 import { ToastProvider } from './components/Toaster.jsx';
-import { ShortcutsDialog } from './components/ShortcutsDialog.jsx';
 import { Panel, cx } from './components/ui.jsx';
 import { EditorProvider, useEditor } from './state/EditorProvider.jsx';
 import { PresetsProvider, usePresets } from './features/presets/PresetsProvider.jsx';
-import { AllPresetsDialog } from './features/presets/AllPresetsDialog.jsx';
 import { InspirationProvider } from './features/inspire/InspirationProvider.jsx';
 import { CropProvider, useCrop } from './features/crop/CropProvider.jsx';
 import { Rail } from './features/rail/Rail.jsx';
@@ -18,15 +16,18 @@ import { InspireDock } from './features/inspire/InspireDock.jsx';
 import { PresetsDock } from './features/presets/PresetsDock.jsx';
 import { Viewport } from './features/viewport/Viewport.jsx';
 import { AdjustPanel } from './features/adjust/AdjustPanel.jsx';
-import { CropPanel } from './features/crop/CropPanel.jsx';
-import { BackgroundPanel } from './features/background/BackgroundPanel.jsx';
-import { LayersPanel } from './features/layers/LayersPanel.jsx';
-import { RelightPanel } from './features/relight/RelightPanel.jsx';
 import { useLayerActions } from './features/layers/useLayerActions.js';
 import { Dock } from './features/controls/Dock.jsx';
 import { StraightenDial } from './features/controls/StraightenDial.jsx';
 import { useFocusNavigation } from './features/controls/ControlPad.jsx';
-import { SavePresetDialog } from './features/presets/SavePresetDialog.jsx';
+
+const ShortcutsDialog = lazy(() => import('./components/ShortcutsDialog.jsx').then((m) => ({ default: m.ShortcutsDialog })));
+const AllPresetsDialog = lazy(() => import('./features/presets/AllPresetsDialog.jsx').then((m) => ({ default: m.AllPresetsDialog })));
+const SavePresetDialog = lazy(() => import('./features/presets/SavePresetDialog.jsx').then((m) => ({ default: m.SavePresetDialog })));
+const CropPanel = lazy(() => import('./features/crop/CropPanel.jsx').then((m) => ({ default: m.CropPanel })));
+const BackgroundPanel = lazy(() => import('./features/background/BackgroundPanel.jsx').then((m) => ({ default: m.BackgroundPanel })));
+const LayersPanel = lazy(() => import('./features/layers/LayersPanel.jsx').then((m) => ({ default: m.LayersPanel })));
+const RelightPanel = lazy(() => import('./features/relight/RelightPanel.jsx').then((m) => ({ default: m.RelightPanel })));
 import { ACCEPT_ATTR, firstImageFile } from './lib/image.js';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { DESKTOP_QUERY, useMediaQuery } from './lib/useMediaQuery.js';
@@ -161,9 +162,11 @@ function Editor() {
         </p>
       </div>
 
-      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <SavePresetDialog draft={presetDraft} onClose={() => setPresetDraft(null)} />
-      <AllPresetsDialog open={allPresetsOpen} onClose={closeAllPresets} onSavePreset={savePreset} />
+      <Suspense fallback={null}>
+        <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        <SavePresetDialog draft={presetDraft} onClose={() => setPresetDraft(null)} />
+        <AllPresetsDialog open={allPresetsOpen} onClose={closeAllPresets} onSavePreset={savePreset} />
+      </Suspense>
     </div>
   );
 }
@@ -356,10 +359,10 @@ function MobileSheet({ tab, onSavePreset }) {
 }
 
 function ToolPanel({ tool, onSavePreset }) {
-  if (tool === 'crop') return <CropPanel />;
-  if (tool === 'background') return <BackgroundPanel />;
-  if (tool === 'layers') return <LayersPanel />;
-  if (tool === 'relight') return <RelightPanel />;
+  if (tool === 'crop') return <Suspense fallback={null}><CropPanel /></Suspense>;
+  if (tool === 'background') return <Suspense fallback={null}><BackgroundPanel /></Suspense>;
+  if (tool === 'layers') return <Suspense fallback={null}><LayersPanel /></Suspense>;
+  if (tool === 'relight') return <Suspense fallback={null}><RelightPanel /></Suspense>;
   return <AdjustPanel onSavePreset={onSavePreset} />;
 }
 

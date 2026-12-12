@@ -38,7 +38,7 @@ function GridPresetCard({ preset, source, active, onApply, onDelete }) {
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink-900">
           {source ? (
-            <PresetThumb source={source} adjustments={preset.adjustments} />
+            <PresetThumb source={source} adjustments={preset.adjustments} styleDna={preset.styleDna} />
           ) : (
             <div className="flex size-full items-center justify-center bg-gradient-to-br from-ink-700 to-ink-900 text-white/30">
               <Sparkles className="size-6 opacity-40" />
@@ -137,7 +137,7 @@ export function AllPresetsDialog({ open, onClose, onSavePreset }) {
   }, [open]);
 
   const onApply = (preset) => {
-    apply({ adjustments: preset.adjustments });
+    apply({ adjustments: preset.adjustments, styleDna: preset.styleDna ?? null }, `Apply “${preset.name}”`);
     toast.success(`Applied “${preset.name}”`);
   };
 

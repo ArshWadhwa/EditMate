@@ -13,7 +13,7 @@ import { usePresets } from './PresetsProvider.jsx';
 
 const sameAdjustments = (a, b) => ADJUSTMENT_KEYS.every((k) => a[k] === b[k]);
 
-export const PresetThumb = memo(function PresetThumb({ source, adjustments }) {
+export const PresetThumb = memo(function PresetThumb({ source, adjustments, styleDna }) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -21,9 +21,9 @@ export const PresetThumb = memo(function PresetThumb({ source, adjustments }) {
     canvas.width = source.width;
     canvas.height = source.height;
     const out = new ImageData(source.width, source.height);
-    applyAdjustments(source.data, out.data, source.width, source.height, adjustments);
+    applyAdjustments(source.data, out.data, source.width, source.height, adjustments, { styleDna });
     canvas.getContext('2d').putImageData(out, 0, 0);
-  }, [source, adjustments]);
+  }, [source, adjustments, styleDna]);
   return <canvas ref={ref} className="size-full object-cover" aria-hidden="true" />;
 });
 
@@ -48,7 +48,7 @@ function PresetCard({ preset, source, active, onApply, onDelete }) {
         )}
       >
         <div className="aspect-[4/3] bg-ink-800">
-          <PresetThumb source={source} adjustments={preset.adjustments} />
+          <PresetThumb source={source} adjustments={preset.adjustments} styleDna={preset.styleDna} />
         </div>
         <div className="flex items-center gap-1.5 bg-ink-800 px-2.5 py-2">
           <span className="truncate text-[12px] font-semibold">{preset.name}</span>
@@ -84,7 +84,7 @@ export function PresetsDock({ onSavePreset }) {
   const { builtIn, saved, loading, canSave, status, deletePreset, openAllPresets } = usePresets();
   const source = useMemo(() => (thumbnail ? readPixels(thumbnail) : null), [thumbnail]);
 
-  const onApply = (preset) => apply({ adjustments: preset.adjustments });
+  const onApply = (preset) => apply({ adjustments: preset.adjustments, styleDna: preset.styleDna ?? null }, `Apply “${preset.name}”`);
   const isActive = (preset) => !isPristine && sameAdjustments(preset.adjustments, adjustments);
 
   const saveHint = !canSave

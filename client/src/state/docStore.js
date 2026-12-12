@@ -23,7 +23,6 @@ export const emptyDocument = () => ({
   wheels: defaultWheels(),
   relight: defaultRelight(),
   styleDna: null,
-  masks: [],
   geometry: defaultGeometry(),
   background: defaultBackground(),
   layers: [],
@@ -37,7 +36,6 @@ export function mergeDocument(doc, patch) {
     wheels: patch.wheels ? { ...doc.wheels, ...patch.wheels } : doc.wheels,
     relight: patch.relight ? { ...doc.relight, ...patch.relight } : doc.relight,
     styleDna: patch.styleDna !== undefined ? patch.styleDna : doc.styleDna,
-    masks: patch.masks ?? doc.masks,
     geometry: patch.geometry ? { ...doc.geometry, ...patch.geometry } : doc.geometry,
     background: patch.background ? { ...doc.background, ...patch.background } : doc.background,
     layers: patch.layers ?? doc.layers,
@@ -57,7 +55,6 @@ export function calculateEditCount(doc) {
   if (!isDefaultWheels(doc.wheels)) count++;
   if (doc.relight?.enabled && doc.relight.lights?.length) count++;
   if (doc.styleDna && doc.styleDna.intensity > 0) count++;
-  if (doc.masks?.length) count += doc.masks.length;
   if (doc.geometry) {
     if (doc.geometry.crop !== null) count++;
     if ((doc.geometry.quarterTurns ?? 0) !== 0 || (doc.geometry.straighten ?? 0) !== 0) count++;

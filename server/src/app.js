@@ -7,6 +7,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { presetsRouter } from './routes/presets.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { rateLimit } from './middleware/rateLimit.js';
 import { databaseState } from './db.js';
 
 export function createApp({ corsOrigins = [], databaseConfigured = true } = {}) {
@@ -24,7 +25,7 @@ export function createApp({ corsOrigins = [], databaseConfigured = true } = {}) 
     });
   });
 
-  app.use('/api/presets', presetsRouter);
+  app.use('/api/presets', rateLimit(), presetsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

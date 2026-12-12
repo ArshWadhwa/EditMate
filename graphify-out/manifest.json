@@ -6,15 +6,15 @@
     "semantic_hash": "32837b8ed731b4a96279fffcebbdae05"
   },
   "client/public/sw.js": {
-    "mtime": 1797095398.1784568,
-    "seen": 1797098129.895036,
-    "ast_hash": "35fe56479ed364e60599b519d7379a53",
-    "semantic_hash": "35fe56479ed364e60599b519d7379a53"
+    "mtime": 1797100454.738306,
+    "seen": 1797100505.6856697,
+    "ast_hash": "6f8b2af549aa6cdfe350ffa06d3838fb",
+    "semantic_hash": ""
   },
   "client/src/App.jsx": {
-    "mtime": 1797099740.6788578,
-    "seen": 1797099772.0008621,
-    "ast_hash": "2c38f8a8805c9dc702e5522d924a09e1",
+    "mtime": 1797100484.5189698,
+    "seen": 1797100505.6856697,
+    "ast_hash": "b370fdd8275cf80e1cdc611b096eb4b5",
     "semantic_hash": ""
   },
   "client/src/components/ShortcutsDialog.jsx": {
@@ -228,22 +228,22 @@
     "semantic_hash": "8cd437eaf4f93118bacdf405c7e9bb28"
   },
   "client/src/features/presets/AllPresetsDialog.jsx": {
-    "mtime": 1797097179.768643,
-    "seen": 1797098129.895036,
-    "ast_hash": "1132aef290b228e51855eee19244fb55",
-    "semantic_hash": "1132aef290b228e51855eee19244fb55"
+    "mtime": 1797100448.5154154,
+    "seen": 1797100505.6856697,
+    "ast_hash": "2bcef47043ca07f055026f9010b3c912",
+    "semantic_hash": ""
   },
   "client/src/features/presets/PresetsDock.jsx": {
-    "mtime": 1792992796.312804,
-    "seen": 1797098129.895036,
-    "ast_hash": "912b0b20a6b8e8142d86f04a6ea09832",
-    "semantic_hash": "912b0b20a6b8e8142d86f04a6ea09832"
+    "mtime": 1797100437.0419035,
+    "seen": 1797100505.6856697,
+    "ast_hash": "73da264b4544cf6dfd64a216e1df750b",
+    "semantic_hash": ""
   },
   "client/src/features/presets/PresetsProvider.jsx": {
-    "mtime": 1792992745.8479078,
-    "seen": 1797098129.895036,
-    "ast_hash": "5cfd47d12eb428aff5e9dc7da23c4521",
-    "semantic_hash": "5cfd47d12eb428aff5e9dc7da23c4521"
+    "mtime": 1797100437.1074002,
+    "seen": 1797100505.6856697,
+    "ast_hash": "9d962611c7eba9ef9df8c107e30444b1",
+    "semantic_hash": ""
   },
   "client/src/features/presets/SavePresetDialog.jsx": {
     "mtime": 1792921166.1487856,
@@ -300,16 +300,16 @@
     "semantic_hash": "bf31b7610fd478e29b3b4ef1c822eb70"
   },
   "client/src/features/viewport/Viewport.jsx": {
-    "mtime": 1797100003.2543478,
-    "seen": 1797100024.7317219,
-    "ast_hash": "712bfd703b3750716730803550823010",
+    "mtime": 1797100484.4920952,
+    "seen": 1797100505.6856697,
+    "ast_hash": "896eefe64a497348daf9fe6e02858a31",
     "semantic_hash": ""
   },
   "client/src/lib/api.js": {
-    "mtime": 1792921166.1537852,
-    "seen": 1797098129.895036,
-    "ast_hash": "6d8360ddaa4c5073ede6e42adcdb8ee7",
-    "semantic_hash": "6d8360ddaa4c5073ede6e42adcdb8ee7"
+    "mtime": 1797100437.0878525,
+    "seen": 1797100505.6856697,
+    "ast_hash": "1b78524116a8a6f8045f5588f324249a",
+    "semantic_hash": ""
   },
   "client/src/lib/autosave.js": {
     "mtime": 1797095398.192423,
@@ -348,15 +348,15 @@
     "semantic_hash": "6875311afe4fda20a7c91e6bbe71abcb"
   },
   "client/src/state/EditorProvider.jsx": {
-    "mtime": 1797100003.0676067,
-    "seen": 1797100024.7317219,
-    "ast_hash": "769222659dd974d5ebce727286a628a9",
+    "mtime": 1797100448.5774822,
+    "seen": 1797100505.6856697,
+    "ast_hash": "e94827a020407391c9247a97528f3abd",
     "semantic_hash": ""
   },
   "client/src/state/docStore.js": {
-    "mtime": 1797099296.6888857,
-    "seen": 1797099319.6772892,
-    "ast_hash": "071618ec2c7b402c7101ae9a6321fb68",
+    "mtime": 1797100448.543481,
+    "seen": 1797100505.6856697,
+    "ast_hash": "bdd4dd87e4ba930479a6e7aa88dd08b7",
     "semantic_hash": ""
   },
   "client/src/state/useAssets.js": {
@@ -432,10 +432,10 @@
     "semantic_hash": "427ca303fccd4dd1ecbcb386505661d5"
   },
   "server/src/app.js": {
-    "mtime": 1792921166.1655407,
-    "seen": 1797098129.895036,
-    "ast_hash": "3461db53152c0514ab987d5423fc0f2d",
-    "semantic_hash": "3461db53152c0514ab987d5423fc0f2d"
+    "mtime": 1797100465.625011,
+    "seen": 1797100505.6856697,
+    "ast_hash": "af815192499267462ebb5664a4c54034",
+    "semantic_hash": ""
   },
   "server/src/config.js": {
     "mtime": 1792921166.1655407,
@@ -510,10 +510,10 @@
     "semantic_hash": "52070d3560dd8102e39adeaa30ff8548"
   },
   "server/src/services/presets.service.js": {
-    "mtime": 1792921166.1705434,
-    "seen": 1797098129.895036,
-    "ast_hash": "39ce703c9440ea79578b32de97f27034",
-    "semantic_hash": "39ce703c9440ea79578b32de97f27034"
+    "mtime": 1797100465.642058,
+    "seen": 1797100505.6856697,
+    "ast_hash": "1a2217963b2a845cb81565eecf1c384c",
+    "semantic_hash": ""
   },
   "server/test/presets.test.js": {
     "mtime": 1792921166.1705434,
@@ -597,6 +597,12 @@
     "mtime": 1792921166.1192381,
     "seen": 1797098165.8690152,
     "ast_hash": "61e03028d2f4ed2163b2092e8ae82f7b",
+    "semantic_hash": ""
+  },
+  "server/src/middleware/rateLimit.js": {
+    "mtime": 1797100465.6013112,
+    "seen": 1797100505.6856697,
+    "ast_hash": "ca1af4ae98fc0e9b0f866dff28a02acd",
     "semantic_hash": ""
   },
   "package-lock.json": {

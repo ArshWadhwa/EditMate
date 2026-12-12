@@ -1,7 +1,7 @@
 {
   "0": "App.jsx",
-  "1": "api.js",
-  "2": "pipeline.js",
+  "1": "PresetsProvider.jsx",
+  "2": "Viewport.jsx",
   "3": "Viewport.jsx",
   "4": "EditorProvider.jsx",
   "5": "client/package.json",
@@ -14,11 +14,12 @@
   "12": "presets.service.js",
   "13": "presets.routes.js",
   "14": "shared/package.json",
-  "15": "server.js",
+  "15": "Preset.js",
   "16": "scripts",
   "17": "sw.js",
   "18": "._onContextMenu",
   "19": "._onMouseDown",
   "20": "._onMouseMove",
+  "21": "recipeCopy.js",
   "22": "geometry.js"
 }

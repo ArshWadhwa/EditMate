@@ -2,7 +2,7 @@
  * Main image canvas viewport supporting pan, zoom, and layer interaction.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Columns2, Grid3x3, RotateCcw } from 'lucide-react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { useEditor, useFrame } from '../../state/EditorProvider.jsx';
@@ -13,9 +13,10 @@ import { GlassButton, cx } from '../../components/ui.jsx';
 import { HudStrip, MAX_ZOOM, MIN_ZOOM } from './HudStrip.jsx';
 import { CompareDivider } from './CompareDivider.jsx';
 import { EmptyState } from './EmptyState.jsx';
-import { CropStage } from '../crop/CropStage.jsx';
-import { LayerOverlay } from '../layers/LayerOverlay.jsx';
 import { ExportMenu } from '../export/ExportMenu.jsx';
+
+const CropStage = lazy(() => import('../crop/CropStage.jsx').then((m) => ({ default: m.CropStage })));
+const LayerOverlay = lazy(() => import('../layers/LayerOverlay.jsx').then((m) => ({ default: m.LayerOverlay })));
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -39,7 +40,15 @@ export function Viewport({ onOpenFile }) {
 
   return (
     <Panel>
-      {!image ? <EmptyState onOpenFile={onOpenFile} /> : ui.tool === 'crop' ? <CropStage /> : <EditStage />}
+      {!image ? (
+        <EmptyState onOpenFile={onOpenFile} />
+      ) : ui.tool === 'crop' ? (
+        <Suspense fallback={null}>
+          <CropStage />
+        </Suspense>
+      ) : (
+        <EditStage />
+      )}
     </Panel>
   );
 }
@@ -395,7 +404,11 @@ function EditStage() {
                 />
               )}
               {ui.grid && <ThirdsGrid />}
-              {!ui.compare && showAfter && <LayerOverlay zoom={zoom} frame={frame} />}
+              {!ui.compare && showAfter && (
+                <Suspense fallback={null}>
+                  <LayerOverlay zoom={zoom} frame={frame} />
+                </Suspense>
+              )}
               {ui.compare && showAfter && <CompareDivider split={ui.split} zoom={zoom} onChange={(split) => setUi({ split })} />}
             </div>
           </TransformComponent>

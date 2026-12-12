@@ -4,7 +4,7 @@
 
 import mongoose from 'mongoose';
 import { Preset } from '../models/Preset.js';
-import { notFound } from '../lib/httpError.js';
+import { HttpError, notFound } from '../lib/httpError.js';
 
 const MAX_PRESETS_PER_CLIENT = 200;
 
@@ -17,6 +17,10 @@ export function listPresets(clientId) {
 }
 
 export async function createPreset(clientId, data) {
+  const count = await Preset.countDocuments({ clientId });
+  if (count >= MAX_PRESETS_PER_CLIENT) {
+    throw new HttpError(400, `Preset limit reached (max ${MAX_PRESETS_PER_CLIENT})`);
+  }
   return Preset.create({ ...data, clientId });
 }
 

@@ -22,7 +22,6 @@ import { CropPanel } from './features/crop/CropPanel.jsx';
 import { BackgroundPanel } from './features/background/BackgroundPanel.jsx';
 import { LayersPanel } from './features/layers/LayersPanel.jsx';
 import { RelightPanel } from './features/relight/RelightPanel.jsx';
-import { ProToolsPanel } from './features/tools/ProToolsPanel.jsx';
 import { useLayerActions } from './features/layers/useLayerActions.js';
 import { Dock } from './features/controls/Dock.jsx';
 import { StraightenDial } from './features/controls/StraightenDial.jsx';
@@ -361,7 +360,6 @@ function ToolPanel({ tool, onSavePreset }) {
   if (tool === 'background') return <BackgroundPanel />;
   if (tool === 'layers') return <LayersPanel />;
   if (tool === 'relight') return <RelightPanel />;
-  if (tool === 'pro') return <ProToolsPanel />;
   return <AdjustPanel onSavePreset={onSavePreset} />;
 }
 

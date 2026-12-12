@@ -86,7 +86,11 @@ export function usePreviewRenderer(base, doc, { depthCanvas = null, maskCanvas =
         output.height = height;
       }
       outPixels = new Uint8ClampedArray(srcPixels.length);
-      applyAdjustments(srcPixels, outPixels, width, height, doc.adjustments, doc);
+      applyAdjustments(srcPixels, outPixels, width, height, doc.adjustments, {
+        ...doc,
+        depthData: depthCanvas ? readPixels(depthCanvas).data : null,
+        maskData: maskCanvas ? readPixels(maskCanvas).data : null,
+      });
       output.getContext('2d').putImageData(new ImageData(outPixels, width, height), 0, 0);
     }
 

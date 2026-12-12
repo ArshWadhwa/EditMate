@@ -6,7 +6,6 @@ import { create } from 'zustand';
 import {
   defaultAdjustments,
   defaultCurves,
-  defaultDepthBokeh,
   defaultHsl,
   defaultRelight,
   defaultWheels,
@@ -23,7 +22,6 @@ export const emptyDocument = () => ({
   hsl: defaultHsl(),
   wheels: defaultWheels(),
   relight: defaultRelight(),
-  depthBokeh: defaultDepthBokeh(),
   styleDna: null,
   masks: [],
   geometry: defaultGeometry(),
@@ -38,7 +36,6 @@ export function mergeDocument(doc, patch) {
     hsl: patch.hsl ? { ...doc.hsl, ...patch.hsl } : doc.hsl,
     wheels: patch.wheels ? { ...doc.wheels, ...patch.wheels } : doc.wheels,
     relight: patch.relight ? { ...doc.relight, ...patch.relight } : doc.relight,
-    depthBokeh: patch.depthBokeh ? { ...doc.depthBokeh, ...patch.depthBokeh } : doc.depthBokeh,
     styleDna: patch.styleDna !== undefined ? patch.styleDna : doc.styleDna,
     masks: patch.masks ?? doc.masks,
     geometry: patch.geometry ? { ...doc.geometry, ...patch.geometry } : doc.geometry,
@@ -59,7 +56,6 @@ export function calculateEditCount(doc) {
   if (!isDefaultHsl(doc.hsl)) count++;
   if (!isDefaultWheels(doc.wheels)) count++;
   if (doc.relight?.enabled && doc.relight.lights?.length) count++;
-  if (doc.depthBokeh?.enabled && doc.depthBokeh.blur > 0) count++;
   if (doc.styleDna && doc.styleDna.intensity > 0) count++;
   if (doc.masks?.length) count += doc.masks.length;
   if (doc.geometry) {

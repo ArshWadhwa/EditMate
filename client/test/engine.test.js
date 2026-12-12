@@ -92,6 +92,35 @@ describe('recipe fitting', () => {
   });
 });
 
+describe('relight (CPU parity)', () => {
+  test('relight modifies pixels when depthData is provided and is identity when disabled', () => {
+    const img = syntheticImage(32, 32);
+    const depthData = new Uint8ClampedArray(img.data.length);
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const i = (y * 32 + x) * 4;
+        const v = x < 16 ? 230 : 30;
+        depthData[i] = v;
+        depthData[i + 1] = v;
+        depthData[i + 2] = v;
+        depthData[i + 3] = 255;
+      }
+    }
+
+    const base = applyAdjustments(img.data, new Uint8ClampedArray(img.data.length), 32, 32, defaultAdjustments(), {
+      depthData,
+      relight: { enabled: false, ambient: -40, lights: [{ x: 0.25, y: 0.5, z: 0.6, rgb: [255, 200, 120], intensity: 80, radius: 0.8 }] },
+    });
+    assert.deepEqual(base, img.data);
+
+    const relit = applyAdjustments(img.data, new Uint8ClampedArray(img.data.length), 32, 32, defaultAdjustments(), {
+      depthData,
+      relight: { enabled: true, ambient: -40, lights: [{ x: 0.25, y: 0.5, z: 0.6, rgb: [255, 200, 120], intensity: 80, radius: 0.8 }] },
+    });
+    assert.notDeepEqual(relit, img.data);
+  });
+});
+
 describe('geometry', () => {
   test('no crop or rotation keeps the full size', () => {
     assert.deepEqual(outputSize(4000, 3000, { quarterTurns: 0, straighten: 0, flipH: false, crop: null }), { width: 4000, height: 3000 });

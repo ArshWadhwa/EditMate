@@ -104,10 +104,10 @@ export async function estimateDepth(bitmap, onProgress) {
     }
     ctx.putImageData(new ImageData(rgba, depthImg.width, depthImg.height), 0, 0);
     onProgress?.(1, 'process');
-    return out;
+    return { canvas: out, isFallback: false, fallbackReason: null };
   } catch (err) {
     console.warn('Depth model unavailable, using fallback depth map:', err.message);
     onProgress?.(1, 'process');
-    return fallbackDepthCanvas(bitmap);
+    return { canvas: fallbackDepthCanvas(bitmap), isFallback: true, fallbackReason: err.message };
   }
 }

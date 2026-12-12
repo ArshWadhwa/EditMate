@@ -71,6 +71,9 @@ export function applyAdjustments(src, dst, width, height, adj, extra = {}) {
   const useWheels = !isDefaultWheels(extra.wheels);
   const useHsl = !isDefaultHsl(extra.hsl);
   const dna = extra.styleDna?.intensity > 0 ? extra.styleDna : null;
+  const depthData = extra.depthData ?? null;
+  const maskData = extra.maskData ?? null;
+  const relight = depthData && extra.relight?.enabled && extra.relight.lights?.length ? extra.relight : null;
 
   const satFactor = 1 + adj.saturation / 100;
   const vibrance = adj.vibrance / 100;
@@ -158,6 +161,40 @@ export function applyAdjustments(src, dst, width, height, adj, extra = {}) {
         r = r + (gr - r) * dna.intensity;
         g = g + (gg - g) * dna.intensity;
         b = b + (gb - b) * dna.intensity;
+      }
+
+      if (relight) {
+        const dC = depthData[i] / 255;
+        const xL = Math.max(0, x - 3), xR = Math.min(width - 1, x + 3);
+        const yT = Math.max(0, y - 3), yB = Math.min(height - 1, y + 3);
+        const dX = (depthData[(y * width + xR) * 4] - depthData[(y * width + xL) * 4]) / 510;
+        const dY = (depthData[(yB * width + x) * 4] - depthData[(yT * width + x) * 4]) / 510;
+        let nx = -dX * 5, ny = -dY * 5, nz = 0.25;
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen; ny /= nLen; nz /= nLen;
+        const mask = maskData ? maskData[i + 3] / 255 : 1;
+        const amb = Math.max(0.05, 1 + (relight.ambient ?? 0) / 100);
+        let lr = r * amb, lg = g * amb, lb = b * amb;
+        const ux = x / Math.max(1, width - 1);
+        const uy = y / Math.max(1, height - 1);
+        const rim = Math.pow(1 - Math.max(nz, 0), 2) * mask;
+        for (const lt of relight.lights.slice(0, 3)) {
+          const dx = lt.x - ux;
+          const dy = lt.y - uy;
+          const dz = (lt.z ?? 0.5) - dC;
+          const dist = Math.hypot(dx, dy);
+          const atten = 1 - smoothstep(0, Math.max(0.05, lt.radius ?? 0.65), dist);
+          const dLen = Math.hypot(dx, dy, dz) || 1;
+          const diff = Math.max((nx * dx + ny * dy + nz * dz) / dLen, 0);
+          const shade = atten * (diff * 0.9 + rim * 0.65);
+          const inten = (lt.intensity ?? 70) / 100;
+          lr += r * ((lt.rgb?.[0] ?? 255) / 255) * inten * shade;
+          lg += g * ((lt.rgb?.[1] ?? 220) / 255) * inten * shade;
+          lb += b * ((lt.rgb?.[2] ?? 180) / 255) * inten * shade;
+        }
+        r = lr;
+        g = lg;
+        b = lb;
       }
 
       if (vignette) {

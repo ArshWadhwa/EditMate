@@ -167,7 +167,7 @@ export function AllPresetsDialog({ open, onClose, onSavePreset }) {
       ref={dialogRef}
       onClose={onClose}
       onClick={(e) => e.target === dialogRef.current && onClose()}
-      className="m-auto flex max-h-[88vh] w-[min(960px,calc(100vw-32px))] flex-col rounded-[24px] bg-ink-850 p-0 text-white shadow-2xl shadow-black/80 ring-1 ring-white/10 backdrop:bg-black/70 backdrop:backdrop-blur-md"
+      className="m-auto hidden open:flex max-h-[88vh] w-[min(960px,calc(100vw-32px))] flex-col rounded-[24px] bg-ink-850 p-0 text-white shadow-2xl shadow-black/80 ring-1 ring-white/10 backdrop:bg-black/70 backdrop:backdrop-blur-md"
     >
       {/* Header */}
       <header className="flex flex-col gap-4 border-b border-white/10 p-5 sm:p-6 pb-4">

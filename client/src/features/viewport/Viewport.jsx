@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Columns2, Grid3x3 } from 'lucide-react';
+import { Columns2, Grid3x3, RotateCcw } from 'lucide-react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { useEditor, useFrame } from '../../state/EditorProvider.jsx';
 import { outputSize } from '../../engine/geometry.js';
@@ -49,13 +49,16 @@ function Panel({ children }) {
 }
 
 function EditStage() {
-  const { image, base, geometry, background, layers, maskBase, assets, ui, setUi, output, editCount, isExported, isPristine } =
+  const { image, base, geometry, background, layers, maskBase, depthBase, assets, ui, setUi, resetAll, output, editCount, isExported, isPristine } =
     useEditor();
   const { id: frameId } = useFrame();
   const beforeRef = useRef(null);
   const afterRef = useRef(null);
+  const depthRef = useRef(null);
   const stageRef = useRef(null);
   const transformRef = useRef(null);
+  const resetDialogRef = useRef(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const stage = useElementSize(stageRef);
 
   const [zoom, setZoomState] = useState(1);
@@ -105,10 +108,29 @@ function EditStage() {
     compose(afterRef.current, { photo: output, mask: maskBase, background, layers, assets: assets.map });
   }, [output, frameId, maskBase, background, layers, assets.map, assets.version, fontsReady]);
 
+  useEffect(() => {
+    const canvas = depthRef.current;
+    if (!canvas || !ui.showDepth || !depthBase) return;
+    canvas.width = depthBase.width;
+    canvas.height = depthBase.height;
+    canvas.getContext('2d').drawImage(depthBase, 0, 0);
+  }, [ui.showDepth, depthBase]);
+
   const showAfter = !ui.showOriginal;
   const afterClip = ui.compare ? `inset(0 0 0 ${ui.split * 100}%)` : 'none';
   const showBefore = ui.showOriginal || ui.compare;
   const beforeClip = ui.compare && showAfter ? `inset(0 ${(1 - ui.split) * 100}% 0 0)` : 'none';
+
+  useEffect(() => {
+    if (isPristine && ui.compare) setUi({ compare: false });
+  }, [isPristine, ui.compare, setUi]);
+
+  useEffect(() => {
+    const dialog = resetDialogRef.current;
+    if (!dialog) return;
+    if (confirmResetOpen && !dialog.open) dialog.showModal();
+    if (!confirmResetOpen && dialog.open) dialog.close();
+  }, [confirmResetOpen]);
   const transparent = background.mode === 'transparent' && maskBase;
 
   const clampCoords = useCallback(
@@ -365,6 +387,13 @@ function EditStage() {
                 style={{ clipPath: afterClip }}
                 aria-label="Edited photo"
               />
+              {ui.showDepth && depthBase && (
+                <canvas
+                  ref={depthRef}
+                  className="pointer-events-none absolute inset-0 size-full opacity-90"
+                  aria-label="Depth map preview"
+                />
+              )}
               {ui.grid && <ThirdsGrid />}
               {!ui.compare && showAfter && <LayerOverlay zoom={zoom} frame={frame} />}
               {ui.compare && showAfter && <CompareDivider split={ui.split} zoom={zoom} onChange={(split) => setUi({ split })} />}
@@ -400,14 +429,56 @@ function EditStage() {
           <ExportMenu />
         </div>
         {editCount > 0 && (
-          <div className="glass hairline hidden items-center gap-2.5 rounded-xl px-3 py-2 lg:flex">
-            <span className={cx('size-1.5 rounded-full', isExported ? 'bg-ok' : 'animate-pulse bg-rec')} />
-            <span className="num text-[11px] text-white/75">
-              {editCount} {editCount === 1 ? 'edit' : 'edits'} · {isExported ? 'exported' : 'not exported'}
-            </span>
+          <div className="hidden items-center gap-2 lg:flex">
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(true)}
+              title="Reset all edits"
+              className="glass hairline flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-white/75 transition hover:bg-white/10 hover:text-white"
+            >
+              <RotateCcw className="size-3.5" />
+              Reset
+            </button>
+            <div className="glass hairline flex items-center gap-2.5 rounded-xl px-3 py-2">
+              <span className={cx('size-1.5 rounded-full', isExported ? 'bg-ok' : 'animate-pulse bg-rec')} />
+              <span className="num text-[11px] text-white/75">
+                {editCount} {editCount === 1 ? 'edit' : 'edits'} · {isExported ? 'exported' : 'not exported'}
+              </span>
+            </div>
           </div>
         )}
       </div>
+
+      <dialog
+        ref={resetDialogRef}
+        onClose={() => setConfirmResetOpen(false)}
+        onClick={(e) => e.target === resetDialogRef.current && setConfirmResetOpen(false)}
+        className="hairline m-auto w-[min(360px,calc(100vw-32px))] rounded-2xl bg-ink-850 p-5 text-white shadow-2xl shadow-black/70 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      >
+        <h3 className="text-[16px] font-bold tracking-tight">Reset all edits?</h3>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-white/60">
+          This will revert all {editCount} active {editCount === 1 ? 'edit' : 'edits'} and restore the original photo.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmResetOpen(false)}
+            className="hairline rounded-xl bg-ink-800 px-3.5 py-2 text-[12px] font-bold text-white/75 transition hover:bg-ink-700 hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              resetAll();
+              setConfirmResetOpen(false);
+            }}
+            className="rounded-xl bg-rec px-3.5 py-2 text-[12px] font-bold text-white transition hover:brightness-110"
+          >
+            Reset all
+          </button>
+        </div>
+      </dialog>
 
       {ui.showOriginal && (
         <span className="glass hairline absolute bottom-5 left-1/2 -translate-x-1/2 rounded-lg px-3 py-1.5 text-[11px] font-bold tracking-wider lg:left-[calc(50%+104px)]">

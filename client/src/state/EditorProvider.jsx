@@ -34,7 +34,7 @@ export function EditorProvider({ children }) {
   const past = useDocStore((s) => s.past);
   const future = useDocStore((s) => s.future);
   const labels = useDocStore((s) => s.labels);
-  const { adjustments, curves, hsl, wheels, relight, depthBokeh, styleDna, masks, geometry, background, layers } = doc;
+  const { adjustments, curves, hsl, wheels, relight, styleDna, masks, geometry, background, layers } = doc;
 
   const [ui, setUi] = useState({
     tool: 'adjust',
@@ -44,7 +44,7 @@ export function EditorProvider({ children }) {
     split: 0.5,
     grid: false,
     showOriginal: false,
-    forceCpu: false,
+    showDepth: false,
     dock: 'inspire',
     sheet: 'adjust',
     selectedLayerId: null,
@@ -75,7 +75,6 @@ export function EditorProvider({ children }) {
   const { frame, output } = usePreviewRenderer(base, doc, {
     depthCanvas: depthBase,
     maskCanvas: maskBase,
-    forceCpu: ui.forceCpu,
   });
 
   const imageRef = useRef(image);
@@ -123,21 +122,7 @@ export function EditorProvider({ children }) {
         setImage(loaded);
         useDocStore.getState().reset(emptyDocument());
         setExportedDoc(null);
-        setUi((u) => ({ ...u, tool: 'adjust', compare: false, showOriginal: false, selectedLayerId: null }));
-      } catch (err) {
-        toast.error(err.message);
-      }
-    },
-    [toast],
-  );
-
-  const replaceImage = useCallback(
-    async (file) => {
-      try {
-        const loaded = await loadImageFile(file);
-        releaseImage(imageRef.current);
-        fileRef.current = file;
-        setImage(loaded);
+        setUi((u) => ({ ...u, tool: 'adjust', compare: false, showOriginal: false, showDepth: false, selectedLayerId: null }));
       } catch (err) {
         toast.error(err.message);
       }
@@ -155,6 +140,10 @@ export function EditorProvider({ children }) {
       jumpTo: (idx) => useDocStore.getState().jumpTo(idx),
       resetAdjustments: () => useDocStore.getState().apply({ adjustments: defaultAdjustments() }, 'Reset adjustments'),
       resetGeometry: () => useDocStore.getState().apply({ geometry: defaultGeometry() }, 'Reset crop'),
+      resetAll: () => {
+        useDocStore.getState().apply(emptyDocument(), 'Reset all edits');
+        setUi((u) => ({ ...u, compare: false, showDepth: false, selectedLayerId: null }));
+      },
       setUi: (patch) => setUi((u) => ({ ...u, ...(typeof patch === 'function' ? patch(u) : patch) })),
     }),
     [],
@@ -168,7 +157,9 @@ export function EditorProvider({ children }) {
     setExporting(true);
     try {
       const mask = needsMask(doc.background) ? subject.mask : null;
-      const canvas = await renderFull({ bitmap: image.bitmap, doc, mask, assets: assets.map });
+      const needsDepth = Boolean(doc.relight?.enabled && doc.relight.lights?.length);
+      const depthMap = needsDepth ? (depth.depth ?? (await depth.ensureDepth())) : null;
+      const canvas = await renderFull({ bitmap: image.bitmap, doc, mask, depth: depthMap, assets: assets.map });
       const { maxEdge } = EXPORT_SIZES.find((s) => s.key === exportSettings.size) ?? EXPORT_SIZES[0];
       const filename = exportFilename(image.name, exportFormat);
       const blob = await encodeExport(canvas, { format: exportFormat, quality: exportSettings.quality, maxEdge, title: filename });
@@ -193,7 +184,6 @@ export function EditorProvider({ children }) {
       hsl,
       wheels,
       relight,
-      depthBokeh,
       styleDna,
       masks,
       geometry,
@@ -220,15 +210,14 @@ export function EditorProvider({ children }) {
       exportFormat,
       setExportSettings,
       openFile,
-      replaceImage,
       exportImage,
       ...actions,
     }),
     [
-      image, base, thumbnail, adjustments, curves, hsl, wheels, relight, depthBokeh, styleDna, masks,
+      image, base, thumbnail, adjustments, curves, hsl, wheels, relight, styleDna, masks,
       geometry, background, layers, ui, output, maskBase, depthBase, subject, depth, assets,
       past, future, labels, exportedDoc, doc, exporting, exportSettings, exportFormat,
-      setExportSettings, openFile, replaceImage, exportImage, actions,
+      setExportSettings, openFile, exportImage, actions,
     ],
   );
 

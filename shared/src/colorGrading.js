@@ -42,10 +42,6 @@ export function defaultRelight() {
   return { enabled: false, ambient: 0, lights: [] };
 }
 
-export function defaultDepthBokeh() {
-  return { enabled: false, focusDepth: 0.5, blur: 0, range: 0.25 };
-}
-
 export function isDefaultCurves(curves) {
   if (!curves) return true;
   return CURVE_CHANNELS.every((ch) => {

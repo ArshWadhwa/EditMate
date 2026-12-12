@@ -3,7 +3,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { ImagePlus, LoaderCircle, RefreshCw, X } from 'lucide-react';
+import { ImagePlus, LoaderCircle, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { getAdjustment } from '@editmate/shared';
 import { useEditor, useFrame } from '../../state/EditorProvider.jsx';
 import { ACCEPT_ATTR, firstImageFile } from '../../lib/image.js';
@@ -117,7 +117,7 @@ function ReferenceCard({ reference, match, onReplace, onClear }) {
 }
 
 export function InspireDock({ onSavePreset }) {
-  const { image, apply } = useEditor();
+  const { image, apply, styleDna: activeStyleDna } = useEditor();
   const { stats } = useFrame();
   const { reference, recipe, styleDna, protectSkin, setProtectSkin, analyzing, strength, setStrength, chooseReference, clearReference } =
     useInspirationContext();
@@ -165,79 +165,111 @@ export function InspireDock({ onSavePreset }) {
 
       <div
         className={cx(
-          'w-full shrink-0 flex-col justify-center gap-2 md:w-[170px] lg:w-[150px] xl:w-[170px]',
+          'w-full shrink-0 flex-col justify-center gap-3 md:w-[210px] lg:w-[190px] xl:w-[215px]',
           recipe && !analyzing ? 'flex' : 'flex lg:hidden xl:flex',
         )}
       >
         {recipe && !analyzing ? (
           <>
-            <div className="flex items-baseline justify-between">
-              <p className="label">Strength</p>
-              <p className="num text-[20px] font-medium">{percent(strength)}</p>
-            </div>
-            <input
-              type="range"
-              className="range"
-              aria-label="Recipe strength"
-              min={0}
-              max={1}
-              step={0.05}
-              value={strength}
-              onChange={(e) => setStrength(Number(e.target.value))}
-              style={{ '--fill-from': '0%', '--fill-to': `${strength * 100}%` }}
-            />
-            <label className="mt-1 flex items-center gap-2 text-[11px] text-white/65">
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between">
+                <p className="label">Strength</p>
+                <p className="num text-[18px] font-medium">{percent(strength)}</p>
+              </div>
               <input
-                type="checkbox"
-                checked={protectSkin}
-                onChange={(e) => setProtectSkin(e.target.checked)}
-                className="accent-accent"
+                type="range"
+                className="range"
+                aria-label="Recipe strength"
+                min={0}
+                max={1}
+                step={0.05}
+                value={strength}
+                onChange={(e) => setStrength(Number(e.target.value))}
+                style={{ '--fill-from': '0%', '--fill-to': `${strength * 100}%` }}
               />
-              Protect skin tones
-            </label>
-            <button
-              type="button"
-              onClick={() =>
-                styleDna
-                  ? apply({ styleDna: { ...styleDna, intensity: strength, protectSkin } }, 'Apply Style-DNA')
-                  : apply({ adjustments: scaled })
-              }
-              className="mt-1 h-9 rounded-xl bg-white text-[12px] font-extrabold text-ink-950 transition hover:bg-white/90"
-            >
-              Steal Style-DNA
-            </button>
-            <button
-              type="button"
-              onClick={() => apply({ adjustments: scaled }, 'Apply recipe')}
-              className="h-8 rounded-xl bg-white/10 text-[11px] font-bold text-white transition hover:bg-white/15"
-            >
-              Apply slider recipe
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onSavePreset({
-                  adjustments: scaled,
-                  name: reference.style,
-                  swatch: reference.palette,
-                  source: 'inspiration',
-                  styleDna: styleDna ? { ...styleDna, intensity: strength, protectSkin } : null,
-                })
-              }
-              className="h-8 rounded-xl text-[12px] font-bold text-white/60 transition hover:bg-white/5 hover:text-white"
-            >
-              Save as preset
-            </button>
+              <label className="flex items-center gap-2 pt-0.5 text-[11px] text-white/65">
+                <input
+                  type="checkbox"
+                  checked={protectSkin}
+                  onChange={(e) => setProtectSkin(e.target.checked)}
+                  className="accent-accent"
+                />
+                Protect skin tones
+              </label>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    styleDna
+                      ? apply({ styleDna: { ...styleDna, intensity: strength, protectSkin } }, 'Apply Style-DNA')
+                      : apply({ adjustments: scaled })
+                  }
+                  className="h-9 flex-1 rounded-xl bg-white px-2.5 text-[12px] font-extrabold text-ink-950 transition hover:bg-white/90"
+                >
+                  Steal Style-DNA
+                </button>
+                {activeStyleDna && (
+                  <button
+                    type="button"
+                    onClick={() => apply({ styleDna: null }, 'Revert Style-DNA')}
+                    title="Revert Style-DNA"
+                    aria-label="Revert Style-DNA"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <RotateCcw className="size-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => apply({ adjustments: scaled }, 'Apply recipe')}
+                  className="h-8 rounded-xl bg-white/10 px-2 text-[11px] font-bold text-white transition hover:bg-white/15"
+                >
+                  Apply recipe
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSavePreset({
+                      adjustments: scaled,
+                      name: reference.style,
+                      swatch: reference.palette,
+                      source: 'inspiration',
+                      styleDna: styleDna ? { ...styleDna, intensity: strength, protectSkin } : null,
+                    })
+                  }
+                  className="h-8 rounded-xl bg-white/5 px-2 text-[11px] font-bold text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  Save preset
+                </button>
+              </div>
+            </div>
+
             <p className="text-[11px] leading-snug text-white/40">
-              Match {recipe.matchBefore}% → {recipe.matchAfter}%. Suggested for <em>your</em> photo, not copied from the reference.
+              Match {recipe.matchBefore}% → {recipe.matchAfter}%. Suggested for <em>your</em> photo.
             </p>
           </>
         ) : (
-          <ol className="space-y-2 text-[12px] leading-snug text-white/45">
-            <li><span className="num mr-1.5 text-accent">1</span>Drop a photo whose look you love</li>
-            <li><span className="num mr-1.5 text-accent">2</span>EditMate measures its light and colour</li>
-            <li><span className="num mr-1.5 text-accent">3</span>Get a recipe tuned to your photo, then refine it</li>
-          </ol>
+          <>
+            <ol className="space-y-2 text-[12px] leading-snug text-white/45">
+              <li><span className="num mr-1.5 text-accent">1</span>Drop a photo whose look you love</li>
+              <li><span className="num mr-1.5 text-accent">2</span>EditMate measures its light and colour</li>
+              <li><span className="num mr-1.5 text-accent">3</span>Get a recipe tuned to your photo, then refine it</li>
+            </ol>
+            {activeStyleDna && (
+              <button
+                type="button"
+                onClick={() => apply({ styleDna: null }, 'Revert Style-DNA')}
+                className="mt-2 h-8 rounded-xl border border-white/15 bg-white/5 text-[11px] font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
+              >
+                Revert Style-DNA
+              </button>
+            )}
+          </>
         )}
       </div>
     </>

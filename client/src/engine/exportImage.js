@@ -6,6 +6,7 @@ import { renderGeometry, readPixels } from './geometry.js';
 import { applyAdjustments } from './pipeline.js';
 import { compose, hasComposition } from './composite.js';
 import { loadLayerFonts } from './layers.js';
+import { WebGL2Renderer } from './webglRenderer.js';
 
 export const EXPORT_FORMATS = [
   { key: 'jpeg', label: 'JPEG', mime: 'image/jpeg', extension: 'jpg', alpha: false, lossy: true, hint: 'Smallest for photos' },
@@ -39,15 +40,42 @@ export function defaultFormatFor(mimeType) {
   return EXPORT_FORMATS.find((f) => f.mime === mimeType && f.key !== 'pdf')?.key ?? 'jpeg';
 }
 
-export async function renderFull({ bitmap, doc, mask, assets }) {
-  const photo = renderGeometry(bitmap, doc.geometry, Infinity);
-  const { data } = readPixels(photo);
-  applyAdjustments(data, data, photo.width, photo.height, doc.adjustments, doc);
-  photo.getContext('2d').putImageData(new ImageData(data, photo.width, photo.height), 0, 0);
+export async function renderFull({ bitmap, doc, mask, depth, assets }) {
+  let photo = renderGeometry(bitmap, doc.geometry, Infinity);
+  const fullMask = mask ? renderGeometry(mask, doc.geometry, Infinity) : null;
+  const fullDepth = depth ? renderGeometry(depth, doc.geometry, Infinity) : null;
+
+  let renderedGpu = false;
+  try {
+    const glCanvas = document.createElement('canvas');
+    const renderer = new WebGL2Renderer(glCanvas);
+    renderedGpu = renderer.render(photo, doc, { depthCanvas: fullDepth, maskCanvas: fullMask });
+    if (renderedGpu) {
+      // Copy WebGL2 canvas to 2D canvas before disposing the WebGL context
+      const out = document.createElement('canvas');
+      out.width = photo.width;
+      out.height = photo.height;
+      out.getContext('2d').drawImage(glCanvas, 0, 0);
+      photo = out;
+    }
+    renderer.dispose();
+  } catch {
+    renderedGpu = false;
+  }
+
+  if (!renderedGpu) {
+    const { data } = readPixels(photo);
+    applyAdjustments(data, data, photo.width, photo.height, doc.adjustments, {
+      ...doc,
+      depthData: fullDepth ? readPixels(fullDepth).data : null,
+      maskData: fullMask ? readPixels(fullMask).data : null,
+    });
+    photo.getContext('2d').putImageData(new ImageData(data, photo.width, photo.height), 0, 0);
+  }
+
   if (!hasComposition(doc)) return photo;
 
   await loadLayerFonts(doc.layers);
-  const fullMask = mask ? renderGeometry(mask, doc.geometry, Infinity) : null;
   return compose(document.createElement('canvas'), { photo, mask: fullMask, ...doc, assets });
 }
 

@@ -1,6 +1,6 @@
 /**
  * WebGL2 GPU fragment-shader renderer for 60fps real-time adjustments,
- * tone curves, HSL mixer, color wheels, Style-DNA, relighting, and depth bokeh.
+ * tone curves, HSL mixer, color wheels, Style-DNA, and 3D relighting.
  */
 
 import { HSL_CHANNELS, buildCurveLut, isDefaultCurves, isDefaultHsl, isDefaultWheels } from '@editmate/shared';
@@ -58,12 +58,6 @@ uniform vec3 u_lightPos[3];   // x, y in [0..1], z in [0.05..1.5]
 uniform vec3 u_lightColor[3]; // rgb * intensity
 uniform float u_lightRadius[3];
 
-// Depth Bokeh
-uniform int u_bokehOn;
-uniform float u_focusDepth;
-uniform float u_bokehBlur;
-uniform float u_bokehRange;
-
 in vec2 v_uv;
 out vec4 fragColor;
 
@@ -106,35 +100,10 @@ vec3 hsl2rgb(vec3 hsl) {
   );
 }
 
-vec3 sampleBokeh(vec2 uv) {
-  if (u_bokehOn == 0 || u_hasDepth == 0 || u_bokehBlur <= 0.01) {
-    return texture(u_image, uv).rgb;
-  }
-  float d = texture(u_depth, uv).r;
-  float coc = smoothstep(u_bokehRange, 1.0, abs(d - u_focusDepth)) * u_bokehBlur;
-  if (coc < 0.5) return texture(u_image, uv).rgb;
-
-  vec2 texel = coc / u_size;
-  vec3 acc = vec3(0.0);
-  float total = 0.0;
-  // 12-tap Vogel disk
-  for (int i = 0; i < 12; i++) {
-    float fi = float(i);
-    float r = sqrt((fi + 0.5) / 12.0);
-    float a = fi * 2.3999632;
-    vec2 suv = clamp(uv + vec2(cos(a), sin(a)) * r * texel, 0.0, 1.0);
-    float sd = texture(u_depth, suv).r;
-    float w = sd <= d + 0.08 ? 1.0 : 0.25;
-    acc += texture(u_image, suv).rgb * w;
-    total += w;
-  }
-  return acc / max(total, 1e-4);
-}
-
 void main() {
   vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
   vec4 baseTex = texture(u_image, uv);
-  vec3 c = sampleBokeh(uv);
+  vec3 c = baseTex.rgb;
 
   // 1. LUT: tone curve + warmth/tint + RGB/luma curves
   c.r = texture(u_lut, vec2(c.r, 0.25)).r;
@@ -206,13 +175,22 @@ void main() {
 
   // 6. Virtual Light Rig (2D-to-3D Relighting)
   if (u_relightOn == 1 && u_hasDepth == 1) {
-    vec2 px = 2.0 / u_size;
-    float dC = texture(u_depth, uv).r;
-    float dX = texture(u_depth, clamp(uv + vec2(px.x, 0.0), 0.0, 1.0)).r - dC;
-    float dY = texture(u_depth, clamp(uv + vec2(0.0, px.y), 0.0, 1.0)).r - dC;
-    vec3 N = normalize(vec3(-dX * 6.0, -dY * 6.0, 0.22));
+    vec2 px = 3.0 / u_size;
+    float dC  = texture(u_depth, uv).r;
+    float dTL = texture(u_depth, clamp(uv + vec2(-px.x, -px.y), 0.0, 1.0)).r;
+    float dT  = texture(u_depth, clamp(uv + vec2(0.0,   -px.y), 0.0, 1.0)).r;
+    float dTR = texture(u_depth, clamp(uv + vec2(px.x,  -px.y), 0.0, 1.0)).r;
+    float dL  = texture(u_depth, clamp(uv + vec2(-px.x,  0.0),  0.0, 1.0)).r;
+    float dR  = texture(u_depth, clamp(uv + vec2(px.x,   0.0),  0.0, 1.0)).r;
+    float dBL = texture(u_depth, clamp(uv + vec2(-px.x,  px.y), 0.0, 1.0)).r;
+    float dB  = texture(u_depth, clamp(uv + vec2(0.0,    px.y), 0.0, 1.0)).r;
+    float dBR = texture(u_depth, clamp(uv + vec2(px.x,   px.y), 0.0, 1.0)).r;
+    // 3x3 Sobel filter reduces 8-bit depth quantization banding
+    float dX = ((dTR + 2.0 * dR + dBR) - (dTL + 2.0 * dL + dBL)) * 0.25;
+    float dY = ((dBL + 2.0 * dB + dBR) - (dTL + 2.0 * dT + dTR)) * 0.25;
+    vec3 N = normalize(vec3(-dX * 5.0, -dY * 5.0, 0.25));
     float mask = u_hasMask == 1 ? texture(u_mask, uv).a : 1.0;
-    vec3 lit = c * (1.0 + u_ambient);
+    vec3 lit = c * max(0.05, 1.0 + u_ambient);
 
     for (int i = 0; i < 3; i++) {
       if (i >= u_lightCount) break;
@@ -339,6 +317,8 @@ export class WebGL2Renderer {
     if (depthCanvas && this.lastDepth !== depthCanvas) {
       this.uploadTexture(2, this.texDepth, depthCanvas);
       this.lastDepth = depthCanvas;
+    } else if (!depthCanvas) {
+      this.lastDepth = null;
     }
     if (maskCanvas && this.lastMask !== maskCanvas) {
       this.uploadTexture(3, this.texMask, maskCanvas);
@@ -444,12 +424,6 @@ export class WebGL2Renderer {
     gl.uniform3fv(u('u_lightPos'), lPos);
     gl.uniform3fv(u('u_lightColor'), lCol);
     gl.uniform1fv(u('u_lightRadius'), lRad);
-
-    const bokeh = doc.depthBokeh;
-    gl.uniform1i(u('u_bokehOn'), bokeh?.enabled ? 1 : 0);
-    gl.uniform1f(u('u_focusDepth'), bokeh?.focusDepth ?? 0.5);
-    gl.uniform1f(u('u_bokehBlur'), (bokeh?.blur ?? 0) * 0.22);
-    gl.uniform1f(u('u_bokehRange'), bokeh?.range ?? 0.2);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     return true;

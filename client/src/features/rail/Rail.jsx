@@ -2,7 +2,7 @@
  * Desktop side navigation rail for switching editing tools and viewing status.
  */
 
-import { Crop, Eraser, ImageUp, Keyboard, Layers, Redo2, SlidersHorizontal, Sun, Undo2, Wand2 } from 'lucide-react';
+import { Crop, Eraser, ImageUp, Keyboard, Layers, Redo2, SlidersHorizontal, Sun, Undo2 } from 'lucide-react';
 import { useEditor } from '../../state/EditorProvider.jsx';
 import { usePresets } from '../presets/PresetsProvider.jsx';
 import { API_STATUS_COPY } from '../../lib/useApiStatus.js';
@@ -57,11 +57,8 @@ export function Rail({ onOpenFile, onShowShortcuts }) {
         <RailButton label="Layers: text, shapes, photos" shortcut="L" disabled={noImage} active={!noImage && ui.tool === 'layers'} onClick={() => setUi({ tool: 'layers' })}>
           <Layers className="size-[18px]" />
         </RailButton>
-        <RailButton label="3D Relight & Bokeh" shortcut="D" disabled={noImage} active={!noImage && ui.tool === 'relight'} onClick={() => setUi({ tool: 'relight' })}>
+        <RailButton label="3D Relight" shortcut="D" disabled={noImage} active={!noImage && ui.tool === 'relight'} onClick={() => setUi({ tool: 'relight' })}>
           <Sun className="size-[18px]" />
-        </RailButton>
-        <RailButton label="Pro Tools: Erase, Select, ID, Perf" shortcut="M" disabled={noImage} active={!noImage && ui.tool === 'pro'} onClick={() => setUi({ tool: 'pro' })}>
-          <Wand2 className="size-[18px]" />
         </RailButton>
       </div>
 

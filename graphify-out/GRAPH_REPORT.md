@@ -1,7 +1,7 @@
 # Graph Report - EditMate  (2026-12-13)
 
 ## Corpus Check
-- 94 files · ~55,330 words
+- 94 files · ~55,331 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: .example 2, (none) 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e36e38c8`
+- Built from commit: `adfe0e3b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

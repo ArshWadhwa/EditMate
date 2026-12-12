@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "client/src/features/presets/PresetsDock.jsx": {
-    "mtime": 1797100437.0419035,
-    "seen": 1797100505.6856697,
-    "ast_hash": "73da264b4544cf6dfd64a216e1df750b",
+    "mtime": 1797101700.8353148,
+    "seen": 1797101719.5777485,
+    "ast_hash": "374eabedb2300145ca9f3ea7a574317b",
     "semantic_hash": ""
   },
   "client/src/features/presets/PresetsProvider.jsx": {

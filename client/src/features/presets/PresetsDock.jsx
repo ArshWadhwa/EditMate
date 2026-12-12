@@ -98,7 +98,7 @@ export function PresetsDock({ onSavePreset }) {
   const totalCount = builtIn.length + saved.length;
 
   return (
-    <div className="scrollbar-none -my-1 flex min-w-0 flex-1 items-start gap-3 overflow-x-auto py-1">
+    <div className="scrollbar-thin -my-1 flex min-w-0 flex-1 items-start gap-3 overflow-x-auto pt-1 pb-2.5">
       <button
         type="button"
         onClick={openAllPresets}

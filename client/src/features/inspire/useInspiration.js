@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ADJUSTMENT_KEYS, clampAdjustment } from '@editmate/shared';
 import { classifyStyle, extractPalette, fitAdjustments, measure, measureNoise, suggestGrain } from '../../engine/analysis.js';
+import { extractStyleDna } from '../../engine/styleDna.js';
 import { downscale, readPixels } from '../../engine/geometry.js';
 import { loadImageFile } from '../../lib/image.js';
 
@@ -29,6 +30,9 @@ function analyzeReference(bitmap) {
     noise: measureNoise(data, width, height),
     palette: extractPalette(data),
     style: classifyStyle(stats),
+    pixels: data,
+    width,
+    height,
   };
 }
 
@@ -39,6 +43,8 @@ export function scaleRecipe(adjustments, strength) {
 export function useInspiration({ base, thumbnail, onError }) {
   const [reference, setReference] = useState(null);
   const [recipe, setRecipe] = useState(null);
+  const [styleDna, setStyleDna] = useState(null);
+  const [protectSkin, setProtectSkin] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [strength, setStrength] = useState(0.8);
 
@@ -61,6 +67,7 @@ export function useInspiration({ base, thumbnail, onError }) {
   const clearReference = useCallback(() => {
     setReference(null);
     setRecipe(null);
+    setStyleDna(null);
   }, []);
 
   useEffect(() => {
@@ -75,6 +82,7 @@ export function useInspiration({ base, thumbnail, onError }) {
       const fit = fitAdjustments({ source, target: reference.stats, iterations: 10 });
       const grain = suggestGrain(reference.noise, measureNoise(texture.data, texture.width, texture.height));
       setRecipe({ ...fit, adjustments: { ...fit.adjustments, grain } });
+      setStyleDna(extractStyleDna(texture.data, reference.pixels, reference.width, reference.height));
       setAnalyzing(false);
     }, 30);
     return () => clearTimeout(timer);
@@ -82,5 +90,5 @@ export function useInspiration({ base, thumbnail, onError }) {
 
   useEffect(() => () => reference && URL.revokeObjectURL(reference.url), [reference]);
 
-  return { reference, recipe, analyzing, strength, setStrength, chooseReference, clearReference };
+  return { reference, recipe, styleDna, protectSkin, setProtectSkin, analyzing, strength, setStrength, chooseReference, clearReference };
 }

@@ -18,6 +18,19 @@ export const createPresetSchema = z.strictObject({
   adjustments: adjustmentsSchema,
   swatch: z.array(hexColor).max(6).default([]),
   source: z.enum(['manual', 'inspiration']).default('manual'),
+  tags: z.array(z.string().trim().max(24)).max(8).optional(),
+  isPublic: z.boolean().optional(),
+  styleDna: z
+    .object({
+      intensity: z.number().min(0).max(1),
+      protectSkin: z.boolean().optional(),
+      scale: z.array(z.number()).length(3).optional(),
+      shift: z.array(z.number()).length(3).optional(),
+      curve: z.array(z.number().int().min(0).max(255)).length(256).optional(),
+      grain: z.number().min(0).max(1).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const updatePresetSchema = z

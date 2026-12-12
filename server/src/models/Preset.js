@@ -16,6 +16,9 @@ const presetSchema = new mongoose.Schema(
     adjustments: { type: new mongoose.Schema(adjustmentFields, { _id: false }), required: true },
     swatch: { type: [String], default: [] },
     source: { type: String, enum: ['manual', 'inspiration'], default: 'manual' },
+    tags: { type: [String], default: [] },
+    isPublic: { type: Boolean, default: false },
+    styleDna: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   {
     timestamps: true,

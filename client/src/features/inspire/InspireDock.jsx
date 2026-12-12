@@ -119,7 +119,8 @@ function ReferenceCard({ reference, match, onReplace, onClear }) {
 export function InspireDock({ onSavePreset }) {
   const { image, apply } = useEditor();
   const { stats } = useFrame();
-  const { reference, recipe, analyzing, strength, setStrength, chooseReference, clearReference } = useInspirationContext();
+  const { reference, recipe, styleDna, protectSkin, setProtectSkin, analyzing, strength, setStrength, chooseReference, clearReference } =
+    useInspirationContext();
 
   const scaled = recipe ? scaleRecipe(recipe.adjustments, strength) : null;
   const steps = scaled ? significantSteps(scaled) : [];
@@ -185,16 +186,44 @@ export function InspireDock({ onSavePreset }) {
               onChange={(e) => setStrength(Number(e.target.value))}
               style={{ '--fill-from': '0%', '--fill-to': `${strength * 100}%` }}
             />
+            <label className="mt-1 flex items-center gap-2 text-[11px] text-white/65">
+              <input
+                type="checkbox"
+                checked={protectSkin}
+                onChange={(e) => setProtectSkin(e.target.checked)}
+                className="accent-accent"
+              />
+              Protect skin tones
+            </label>
             <button
               type="button"
-              onClick={() => apply({ adjustments: scaled })}
-              className="mt-2 h-9 rounded-xl bg-white text-[12px] font-extrabold text-ink-950 transition hover:bg-white/90"
+              onClick={() =>
+                styleDna
+                  ? apply({ styleDna: { ...styleDna, intensity: strength, protectSkin } }, 'Apply Style-DNA')
+                  : apply({ adjustments: scaled })
+              }
+              className="mt-1 h-9 rounded-xl bg-white text-[12px] font-extrabold text-ink-950 transition hover:bg-white/90"
             >
-              Apply recipe
+              Steal Style-DNA
             </button>
             <button
               type="button"
-              onClick={() => onSavePreset({ adjustments: scaled, name: reference.style, swatch: reference.palette, source: 'inspiration' })}
+              onClick={() => apply({ adjustments: scaled }, 'Apply recipe')}
+              className="h-8 rounded-xl bg-white/10 text-[11px] font-bold text-white transition hover:bg-white/15"
+            >
+              Apply slider recipe
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onSavePreset({
+                  adjustments: scaled,
+                  name: reference.style,
+                  swatch: reference.palette,
+                  source: 'inspiration',
+                  styleDna: styleDna ? { ...styleDna, intensity: strength, protectSkin } : null,
+                })
+              }
               className="h-8 rounded-xl text-[12px] font-bold text-white/60 transition hover:bg-white/5 hover:text-white"
             >
               Save as preset

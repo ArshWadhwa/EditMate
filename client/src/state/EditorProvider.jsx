@@ -1,5 +1,5 @@
 /**
- * React context provider coordinating photo state, adjustments, undo history, and rendering.
+ * React context provider coordinating photo state, adjustments, undo history, autosave, and rendering.
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,10 +11,12 @@ import { needsAlpha } from '../engine/composite.js';
 import { needsMask } from '../engine/layers.js';
 import { useAssets } from './useAssets.js';
 import { useSubjectMask } from './useSubjectMask.js';
+import { useDepthMap } from './useDepthMap.js';
 import { useExportSettings } from './useExportSettings.js';
 import { loadImageFile, releaseImage } from '../lib/image.js';
+import { loadDraft, saveDraft } from '../lib/autosave.js';
 import { useToast } from '../components/Toaster.jsx';
-import { calculateEditCount, emptyDocument, useDocStore } from './docStore.js';
+import { calculateEditCount, emptyDocument, mergeDocument, useDocStore } from './docStore.js';
 
 export { calculateEditCount, emptyDocument, useDocStore };
 
@@ -27,8 +29,12 @@ const FrameContext = createContext(null);
 export function EditorProvider({ children }) {
   const toast = useToast();
   const [image, setImage] = useState(null);
+  const fileRef = useRef(null);
   const doc = useDocStore((s) => s.doc);
-  const { adjustments, geometry, background, layers } = doc;
+  const past = useDocStore((s) => s.past);
+  const future = useDocStore((s) => s.future);
+  const labels = useDocStore((s) => s.labels);
+  const { adjustments, curves, hsl, wheels, relight, depthBokeh, styleDna, masks, geometry, background, layers } = doc;
 
   const [ui, setUi] = useState({
     tool: 'adjust',
@@ -38,6 +44,7 @@ export function EditorProvider({ children }) {
     split: 0.5,
     grid: false,
     showOriginal: false,
+    forceCpu: false,
     dock: 'inspire',
     sheet: 'adjust',
     selectedLayerId: null,
@@ -48,6 +55,7 @@ export function EditorProvider({ children }) {
 
   const assets = useAssets();
   const subject = useSubjectMask(image);
+  const depth = useDepthMap(image);
 
   const base = useMemo(
     () => (image ? renderGeometry(image.bitmap, geometry, PREVIEW_MAX) : null),
@@ -55,22 +63,63 @@ export function EditorProvider({ children }) {
   );
   const thumbnail = useMemo(() => (base ? downscale(base, THUMB_MAX) : null), [base]);
 
-  const { frame, output } = usePreviewRenderer(base, adjustments);
-
   const maskBase = useMemo(
     () => (subject.mask ? renderGeometry(subject.mask, geometry, PREVIEW_MAX) : null),
     [subject.mask, geometry],
   );
+  const depthBase = useMemo(
+    () => (depth.depth ? renderGeometry(depth.depth, geometry, PREVIEW_MAX) : null),
+    [depth.depth, geometry],
+  );
+
+  const { frame, output } = usePreviewRenderer(base, doc, {
+    depthCanvas: depthBase,
+    maskCanvas: maskBase,
+    forceCpu: ui.forceCpu,
+  });
 
   const imageRef = useRef(image);
   imageRef.current = image;
   useEffect(() => () => releaseImage(imageRef.current), []);
+
+  // Restore autosaved draft on initial mount
+  useEffect(() => {
+    let cancelled = false;
+    loadDraft().then(async (draft) => {
+      if (cancelled || !draft?.file || imageRef.current) return;
+      try {
+        const loaded = await loadImageFile(draft.file);
+        if (cancelled) {
+          releaseImage(loaded);
+          return;
+        }
+        fileRef.current = draft.file;
+        setImage(loaded);
+        useDocStore.getState().reset(mergeDocument(emptyDocument(), draft.doc ?? {}));
+      } catch {
+        // Ignore corrupt draft
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Debounced IndexedDB autosave
+  useEffect(() => {
+    if (!image || !fileRef.current) return;
+    const timer = setTimeout(() => {
+      saveDraft({ doc, file: fileRef.current });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [image, doc]);
 
   const openFile = useCallback(
     async (file) => {
       try {
         const loaded = await loadImageFile(file);
         releaseImage(imageRef.current);
+        fileRef.current = file;
         setImage(loaded);
         useDocStore.getState().reset(emptyDocument());
         setExportedDoc(null);
@@ -82,15 +131,30 @@ export function EditorProvider({ children }) {
     [toast],
   );
 
+  const replaceImage = useCallback(
+    async (file) => {
+      try {
+        const loaded = await loadImageFile(file);
+        releaseImage(imageRef.current);
+        fileRef.current = file;
+        setImage(loaded);
+      } catch (err) {
+        toast.error(err.message);
+      }
+    },
+    [toast],
+  );
+
   const actions = useMemo(
     () => ({
       preview: (patch) => useDocStore.getState().preview(patch),
-      commit: () => useDocStore.getState().commit(),
-      apply: (patch) => useDocStore.getState().apply(patch),
+      commit: (label) => useDocStore.getState().commit(label),
+      apply: (patch, label) => useDocStore.getState().apply(patch, label),
       undo: () => useDocStore.getState().undo(),
       redo: () => useDocStore.getState().redo(),
-      resetAdjustments: () => useDocStore.getState().apply({ adjustments: defaultAdjustments() }),
-      resetGeometry: () => useDocStore.getState().apply({ geometry: defaultGeometry() }),
+      jumpTo: (idx) => useDocStore.getState().jumpTo(idx),
+      resetAdjustments: () => useDocStore.getState().apply({ adjustments: defaultAdjustments() }, 'Reset adjustments'),
+      resetGeometry: () => useDocStore.getState().apply({ geometry: defaultGeometry() }, 'Reset crop'),
       setUi: (patch) => setUi((u) => ({ ...u, ...(typeof patch === 'function' ? patch(u) : patch) })),
     }),
     [],
@@ -125,16 +189,28 @@ export function EditorProvider({ children }) {
       base,
       thumbnail,
       adjustments,
+      curves,
+      hsl,
+      wheels,
+      relight,
+      depthBokeh,
+      styleDna,
+      masks,
       geometry,
       background,
       layers,
       ui,
       output,
       maskBase,
+      depthBase,
       subject,
+      depth,
       assets,
-      canUndo: useDocStore.getState().past.length > 0,
-      canRedo: useDocStore.getState().future.length > 0,
+      past,
+      future,
+      labels,
+      canUndo: past.length > 0,
+      canRedo: future.length > 0,
       editCount: calculateEditCount(doc),
       isPristine: calculateEditCount(doc) === 0,
       adjustmentsPristine: isNeutral(adjustments),
@@ -144,10 +220,16 @@ export function EditorProvider({ children }) {
       exportFormat,
       setExportSettings,
       openFile,
+      replaceImage,
       exportImage,
       ...actions,
     }),
-    [image, base, thumbnail, adjustments, geometry, background, layers, ui, output, maskBase, subject, assets, exportedDoc, doc, exporting, exportSettings, exportFormat, setExportSettings, openFile, exportImage, actions],
+    [
+      image, base, thumbnail, adjustments, curves, hsl, wheels, relight, depthBokeh, styleDna, masks,
+      geometry, background, layers, ui, output, maskBase, depthBase, subject, depth, assets,
+      past, future, labels, exportedDoc, doc, exporting, exportSettings, exportFormat,
+      setExportSettings, openFile, replaceImage, exportImage, actions,
+    ],
   );
 
   return (

@@ -11,6 +11,7 @@ import { formatLabel } from '../../lib/image.js';
 import { formatBytes } from '../../lib/format.js';
 import { Panel, RoundButton, Segmented } from '../../components/ui.jsx';
 import { AdjustmentSlider } from './AdjustmentSlider.jsx';
+import { ColorGradingPanel } from './ColorGradingPanel.jsx';
 
 export function useAutoActions() {
   const { thumbnail, adjustments, apply } = useEditor();
@@ -52,22 +53,29 @@ export function AdjustPanel({ onSavePreset }) {
         className="lg:mt-5"
         value={ui.group}
         onChange={(group) => setUi({ group })}
-        options={ADJUSTMENT_GROUPS.map(({ key, label }) => ({ value: key, label }))}
+        options={[
+          ...ADJUSTMENT_GROUPS.map(({ key, label }) => ({ value: key, label })),
+          { value: 'grading', label: 'Pro' },
+        ]}
       />
 
       <div className="scrollbar-thin -mx-5 mt-5 flex min-h-0 flex-1 flex-col justify-around gap-4 overflow-y-auto px-5 py-1">
-        {visible.map((adjustment) => (
-          <AdjustmentSlider
-            key={adjustment.key}
-            adjustment={adjustment}
-            value={adjustments[adjustment.key]}
-            focused={ui.focusedKey === adjustment.key}
-            onPreview={onPreview}
-            onCommit={commit}
-            onFocus={onFocus}
-            onReset={onReset}
-          />
-        ))}
+        {ui.group === 'grading' ? (
+          <ColorGradingPanel />
+        ) : (
+          visible.map((adjustment) => (
+            <AdjustmentSlider
+              key={adjustment.key}
+              adjustment={adjustment}
+              value={adjustments[adjustment.key]}
+              focused={ui.focusedKey === adjustment.key}
+              onPreview={onPreview}
+              onCommit={commit}
+              onFocus={onFocus}
+              onReset={onReset}
+            />
+          ))
+        )}
       </div>
 
       <footer className="mt-4 flex items-center justify-center gap-4 border-t border-white/5 pt-4">

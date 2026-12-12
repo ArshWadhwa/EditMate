@@ -42,7 +42,7 @@ export function defaultFormatFor(mimeType) {
 export async function renderFull({ bitmap, doc, mask, assets }) {
   const photo = renderGeometry(bitmap, doc.geometry, Infinity);
   const { data } = readPixels(photo);
-  applyAdjustments(data, data, photo.width, photo.height, doc.adjustments);
+  applyAdjustments(data, data, photo.width, photo.height, doc.adjustments, doc);
   photo.getContext('2d').putImageData(new ImageData(data, photo.width, photo.height), 0, 0);
   if (!hasComposition(doc)) return photo;
 

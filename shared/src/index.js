@@ -3,3 +3,4 @@
  */
 
 export * from './adjustments.js';
+export * from './colorGrading.js';

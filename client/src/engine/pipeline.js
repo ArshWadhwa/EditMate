@@ -2,6 +2,8 @@
  * Pixel adjustment pipeline, tone curve mapping, and grain generator.
  */
 
+import { HSL_CHANNELS, buildCurveLut, isDefaultCurves, isDefaultHsl, isDefaultWheels } from '@editmate/shared';
+
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function toneCurve(v, { brightness, contrast, highlights, shadows, fade }) {
@@ -45,8 +47,30 @@ function smoothstep(edge0, edge1, x) {
 
 export const grainCellSize = (width) => Math.max(1, Math.round(width / 1600));
 
-export function applyAdjustments(src, dst, width, height, adj) {
-  const [lutR, lutG, lutB] = buildChannelLuts(adj);
+export function applyAdjustments(src, dst, width, height, adj, extra = {}) {
+  const [rawR, rawG, rawB] = buildChannelLuts(adj);
+  let lutR = rawR;
+  let lutG = rawG;
+  let lutB = rawB;
+
+  if (!isDefaultCurves(extra.curves)) {
+    const cL = buildCurveLut(extra.curves.luma);
+    const cR = buildCurveLut(extra.curves.r);
+    const cG = buildCurveLut(extra.curves.g);
+    const cB = buildCurveLut(extra.curves.b);
+    lutR = new Uint8ClampedArray(256);
+    lutG = new Uint8ClampedArray(256);
+    lutB = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) {
+      lutR[i] = cL[cR[rawR[i]]];
+      lutG[i] = cL[cG[rawG[i]]];
+      lutB[i] = cL[cB[rawB[i]]];
+    }
+  }
+
+  const useWheels = !isDefaultWheels(extra.wheels);
+  const useHsl = !isDefaultHsl(extra.hsl);
+  const dna = extra.styleDna?.intensity > 0 ? extra.styleDna : null;
 
   const satFactor = 1 + adj.saturation / 100;
   const vibrance = adj.vibrance / 100;
@@ -84,6 +108,56 @@ export function applyAdjustments(src, dst, width, height, adj) {
         r = lum + (r - lum) * factor;
         g = lum + (g - lum) * factor;
         b = lum + (b - lum) * factor;
+      }
+
+      if (useWheels) {
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        const wS = Math.max(0, 1 - lum * 2);
+        const wH = Math.max(0, (lum - 0.5) * 2);
+        const wM = Math.max(0, 1 - wS - wH);
+        const { shadows: s, midtones: m, highlights: h } = extra.wheels;
+        r += (wS * (s.r + s.luma) + wM * (m.r + m.luma) + wH * (h.r + h.luma)) * 0.8925;
+        g += (wS * (s.g + s.luma) + wM * (m.g + m.luma) + wH * (h.g + h.luma)) * 0.8925;
+        b += (wS * (s.b + s.luma) + wM * (m.b + m.luma) + wH * (h.b + h.luma)) * 0.8925;
+      }
+
+      if (useHsl) {
+        const mx = Math.max(r, g, b) / 255;
+        const mn = Math.min(r, g, b) / 255;
+        const d = mx - mn;
+        if (d > 0.01) {
+          let h = mx === r / 255 ? (g - b) / (255 * d) + (g < b ? 6 : 0) : mx === g / 255 ? (b - r) / (255 * d) + 2 : (r - g) / (255 * d) + 4;
+          h /= 6;
+          for (const ch of HSL_CHANNELS) {
+            const spec = extra.hsl[ch.key];
+            if (!spec || (!spec.h && !spec.s && !spec.l)) continue;
+            const c = ch.hue / 360;
+            const dist = Math.min(Math.abs(h - c), 1 - Math.abs(h - c));
+            const w = Math.max(0, 1 - dist * 7.5);
+            if (w > 0) {
+              const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              const sFactor = 1 + (spec.s / 100) * w;
+              r = lum + (r - lum) * sFactor + spec.l * 0.89 * w;
+              g = lum + (g - lum) * sFactor + spec.l * 0.89 * w;
+              b = lum + (b - lum) * sFactor + spec.l * 0.89 * w;
+            }
+          }
+        }
+      }
+
+      if (dna) {
+        const ri = clamp01(r / 255);
+        const gi = clamp01(g / 255);
+        const bi = clamp01(b / 255);
+        const cr = dna.curve ? dna.curve[Math.round(ri * 255)] / 255 : ri;
+        const cg = dna.curve ? dna.curve[Math.round(gi * 255)] / 255 : gi;
+        const cb = dna.curve ? dna.curve[Math.round(bi * 255)] / 255 : bi;
+        const gr = clamp01(cr * (dna.scale?.[0] ?? 1) + (dna.shift?.[0] ?? 0)) * 255;
+        const gg = clamp01(cg * (dna.scale?.[1] ?? 1) + (dna.shift?.[1] ?? 0)) * 255;
+        const gb = clamp01(cb * (dna.scale?.[2] ?? 1) + (dna.shift?.[2] ?? 0)) * 255;
+        r = r + (gr - r) * dna.intensity;
+        g = g + (gg - g) * dna.intensity;
+        b = b + (gb - b) * dna.intensity;
       }
 
       if (vignette) {

@@ -1,14 +1,31 @@
 /**
- * Zustand store managing document state, undo/redo history, and UI tool selection.
+ * Zustand store managing document state, named undo/redo history, and UI tool selection.
  */
 
 import { create } from 'zustand';
-import { defaultAdjustments } from '@editmate/shared';
+import {
+  defaultAdjustments,
+  defaultCurves,
+  defaultDepthBokeh,
+  defaultHsl,
+  defaultRelight,
+  defaultWheels,
+  isDefaultCurves,
+  isDefaultHsl,
+  isDefaultWheels,
+} from '@editmate/shared';
 import { defaultGeometry } from '../engine/geometry.js';
 import { defaultBackground } from '../engine/layers.js';
 
 export const emptyDocument = () => ({
   adjustments: defaultAdjustments(),
+  curves: defaultCurves(),
+  hsl: defaultHsl(),
+  wheels: defaultWheels(),
+  relight: defaultRelight(),
+  depthBokeh: defaultDepthBokeh(),
+  styleDna: null,
+  masks: [],
   geometry: defaultGeometry(),
   background: defaultBackground(),
   layers: [],
@@ -17,6 +34,13 @@ export const emptyDocument = () => ({
 export function mergeDocument(doc, patch) {
   return {
     adjustments: patch.adjustments ? { ...doc.adjustments, ...patch.adjustments } : doc.adjustments,
+    curves: patch.curves ? { ...doc.curves, ...patch.curves } : doc.curves,
+    hsl: patch.hsl ? { ...doc.hsl, ...patch.hsl } : doc.hsl,
+    wheels: patch.wheels ? { ...doc.wheels, ...patch.wheels } : doc.wheels,
+    relight: patch.relight ? { ...doc.relight, ...patch.relight } : doc.relight,
+    depthBokeh: patch.depthBokeh ? { ...doc.depthBokeh, ...patch.depthBokeh } : doc.depthBokeh,
+    styleDna: patch.styleDna !== undefined ? patch.styleDna : doc.styleDna,
+    masks: patch.masks ?? doc.masks,
     geometry: patch.geometry ? { ...doc.geometry, ...patch.geometry } : doc.geometry,
     background: patch.background ? { ...doc.background, ...patch.background } : doc.background,
     layers: patch.layers ?? doc.layers,
@@ -31,6 +55,13 @@ export function calculateEditCount(doc) {
       if (val !== 0) count++;
     }
   }
+  if (!isDefaultCurves(doc.curves)) count++;
+  if (!isDefaultHsl(doc.hsl)) count++;
+  if (!isDefaultWheels(doc.wheels)) count++;
+  if (doc.relight?.enabled && doc.relight.lights?.length) count++;
+  if (doc.depthBokeh?.enabled && doc.depthBokeh.blur > 0) count++;
+  if (doc.styleDna && doc.styleDna.intensity > 0) count++;
+  if (doc.masks?.length) count += doc.masks.length;
   if (doc.geometry) {
     if (doc.geometry.crop !== null) count++;
     if ((doc.geometry.quarterTurns ?? 0) !== 0 || (doc.geometry.straighten ?? 0) !== 0) count++;
@@ -50,27 +81,30 @@ export const useDocStore = create((set, get) => ({
   committed: emptyDocument(),
   past: [],
   future: [],
+  labels: ['Opened photo'],
 
   preview: (patch) =>
     set((s) => ({ doc: mergeDocument(s.doc, patch) })),
 
-  commit: () =>
+  commit: (label = 'Edit') =>
     set((s) => {
       if (JSON.stringify(s.doc) === JSON.stringify(s.committed)) return s;
       return {
         past: [...s.past, s.committed].slice(-100),
         committed: s.doc,
         future: [],
+        labels: [...s.labels, label].slice(-101),
       };
     }),
 
-  apply: (patch) => {
+  apply: (patch, label = 'Edit') => {
     const nextDoc = mergeDocument(get().doc, patch);
     set((s) => ({
       past: [...s.past, s.committed].slice(-100),
       doc: nextDoc,
       committed: nextDoc,
       future: [],
+      labels: [...s.labels, label].slice(-101),
     }));
   },
 
@@ -98,6 +132,19 @@ export const useDocStore = create((set, get) => ({
       };
     }),
 
+  jumpTo: (index) =>
+    set((s) => {
+      const timeline = [...s.past, s.committed, ...s.future];
+      if (index < 0 || index >= timeline.length) return s;
+      const target = timeline[index];
+      return {
+        past: timeline.slice(0, index),
+        doc: target,
+        committed: target,
+        future: timeline.slice(index + 1),
+      };
+    }),
+
   reset: (doc = emptyDocument()) =>
-    set({ doc, committed: doc, past: [], future: [] }),
+    set({ doc, committed: doc, past: [], future: [], labels: ['Opened photo'] }),
 }));

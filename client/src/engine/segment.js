@@ -2,19 +2,35 @@
  * Subject segmentation and background cutout engine using BiRefNet with ISNet fallback.
  */
 
+import { canUseWebGPU, claimModelSlot, configureTransformersEnv, disableWebGPU } from './ortDevice.js';
+
 const INPUT_MAX = 1024; 
 
 let birefnetPromise = null;
 
-async function getBiRefNet(onProgress) {
+async function disposeBiRefNet() {
+  const current = birefnetPromise;
+  birefnetPromise = null;
+  if (!current) return;
+  try {
+    const { model } = await current;
+    await model?.dispose?.();
+  } catch {
+    // Ignore
+  }
+}
+
+async function getBiRefNet(onProgress, forceWasm = false) {
+  await claimModelSlot('birefnet', disposeBiRefNet);
+  if (forceWasm) await disposeBiRefNet();
   if (!birefnetPromise) {
     birefnetPromise = (async () => {
       const { AutoModel, AutoProcessor, env } = await import('@huggingface/transformers');
 
-      env.allowLocalModels = false;
+      configureTransformersEnv(env);
 
-      const hasWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator;
-      const device = hasWebGPU ? 'webgpu' : 'wasm';
+      const useGpu = !forceWasm && (await canUseWebGPU());
+      const device = useGpu ? 'webgpu' : 'wasm';
       const modelId = 'onnx-community/BiRefNet_lite-ONNX';
 
       let model;
@@ -43,7 +59,10 @@ async function getBiRefNet(onProgress) {
 
       const processor = await AutoProcessor.from_pretrained(modelId);
       return { model, processor };
-    })();
+    })().catch((err) => {
+      birefnetPromise = null;
+      throw err;
+    });
   }
   return birefnetPromise;
 }
@@ -72,7 +91,15 @@ async function segmentWithBiRefNet(bitmap, onProgress) {
   const { pixel_values } = await processor(rawImage);
 
   onProgress?.(0.7, 'inference');
-  const { output_image } = await model({ input_image: pixel_values });
+  let output_image;
+  try {
+    ({ output_image } = await model({ input_image: pixel_values }));
+  } catch (err) {
+    disableWebGPU();
+    console.warn(`WebGPU BiRefNet OrtRun failed (${err.message}), retrying on wasm...`);
+    const fallback = await getBiRefNet(onProgress, true);
+    ({ output_image } = await fallback.model({ input_image: pixel_values }));
+  }
 
   onProgress?.(0.9, 'inference');
   const maskRaw = await RawImage.fromTensor(

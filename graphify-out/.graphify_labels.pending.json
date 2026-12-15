@@ -1,9 +1,9 @@
 {
   "0": "App.jsx",
-  "1": "PresetsProvider.jsx",
+  "1": "AuthProvider.jsx",
   "2": "Viewport.jsx",
   "3": "Viewport.jsx",
-  "4": "EditorProvider.jsx",
+  "4": "exportImage.js",
   "5": "client/package.json",
   "6": "analysis.js",
   "7": "segment.js",
@@ -12,14 +12,15 @@
   "10": "package.json",
   "11": "app.js",
   "12": "presets.service.js",
-  "13": "presets.routes.js",
+  "13": "analysis.js",
   "14": "shared/package.json",
-  "15": "Preset.js",
+  "15": "geometry.js",
   "16": "scripts",
   "17": "sw.js",
   "18": "._onContextMenu",
   "19": "._onMouseDown",
   "20": "._onMouseMove",
   "21": "recipeCopy.js",
-  "22": "geometry.js"
+  "22": "auth.service.js",
+  "23": "HttpError"
 }

@@ -6,27 +6,27 @@ import mongoose from 'mongoose';
 import { Preset } from '../models/Preset.js';
 import { HttpError, notFound } from '../lib/httpError.js';
 
-const MAX_PRESETS_PER_CLIENT = 200;
+const MAX_PRESETS_PER_USER = 200;
 
 function assertValidId(id) {
   if (!mongoose.isValidObjectId(id)) throw notFound('Preset');
 }
 
-export function listPresets(clientId) {
-  return Preset.find({ clientId }).sort({ updatedAt: -1 }).limit(MAX_PRESETS_PER_CLIENT);
+export function listPresets(userId) {
+  return Preset.find({ userId }).sort({ updatedAt: -1 }).limit(MAX_PRESETS_PER_USER);
 }
 
-export async function createPreset(clientId, data) {
-  const count = await Preset.countDocuments({ clientId });
-  if (count >= MAX_PRESETS_PER_CLIENT) {
-    throw new HttpError(400, `Preset limit reached (max ${MAX_PRESETS_PER_CLIENT})`);
+export async function createPreset(userId, data) {
+  const count = await Preset.countDocuments({ userId });
+  if (count >= MAX_PRESETS_PER_USER) {
+    throw new HttpError(400, `Preset limit reached (max ${MAX_PRESETS_PER_USER})`);
   }
-  return Preset.create({ ...data, clientId });
+  return Preset.create({ ...data, userId });
 }
 
-export async function updatePreset(clientId, id, changes) {
+export async function updatePreset(userId, id, changes) {
   assertValidId(id);
-  const preset = await Preset.findOneAndUpdate({ _id: id, clientId }, changes, {
+  const preset = await Preset.findOneAndUpdate({ _id: id, userId }, changes, {
     returnDocument: 'after',
     runValidators: true,
   });
@@ -34,8 +34,8 @@ export async function updatePreset(clientId, id, changes) {
   return preset;
 }
 
-export async function deletePreset(clientId, id) {
+export async function deletePreset(userId, id) {
   assertValidId(id);
-  const result = await Preset.deleteOne({ _id: id, clientId });
+  const result = await Preset.deleteOne({ _id: id, userId });
   if (result.deletedCount === 0) throw notFound('Preset');
 }

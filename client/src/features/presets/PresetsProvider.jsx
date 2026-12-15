@@ -6,18 +6,24 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api } from '../../lib/api.js';
 import { useApiStatus } from '../../lib/useApiStatus.js';
 import { useToast } from '../../components/Toaster.jsx';
+import { useAuth } from '../auth/AuthProvider.jsx';
 import { BUILT_IN_PRESETS } from './builtInPresets.js';
 
 const PresetsContext = createContext(null);
 
 export function PresetsProvider({ children }) {
   const status = useApiStatus();
+  const { authenticated } = useAuth();
   const toast = useToast();
   const [saved, setSaved] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (status !== 'online') return;
+    if (status !== 'online' || !authenticated) {
+      setSaved([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     api
@@ -28,7 +34,7 @@ export function PresetsProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [status, toast]);
+  }, [status, authenticated, toast]);
 
   const savePreset = useCallback(async (preset) => {
     const created = await api.createPreset(preset);
@@ -70,7 +76,7 @@ export function PresetsProvider({ children }) {
       builtIn: BUILT_IN_PRESETS,
       saved,
       loading,
-      canSave: status === 'online',
+      canSave: status === 'online' && authenticated,
       savePreset,
       renamePreset,
       deletePreset,
@@ -79,7 +85,7 @@ export function PresetsProvider({ children }) {
       closeAllPresets,
       setAllPresetsOpen,
     }),
-    [status, saved, loading, savePreset, renamePreset, deletePreset, allPresetsOpen, openAllPresets, closeAllPresets],
+    [status, authenticated, saved, loading, savePreset, renamePreset, deletePreset, allPresetsOpen, openAllPresets, closeAllPresets],
   );
 
   return <PresetsContext.Provider value={value}>{children}</PresetsContext.Provider>;

@@ -6,6 +6,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageUp, Lock, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Unlock } from 'lucide-react';
 import { ToastProvider } from './components/Toaster.jsx';
 import { Panel, cx } from './components/ui.jsx';
+import { AuthProvider, useAuth } from './features/auth/AuthProvider.jsx';
 import { EditorProvider, useEditor } from './state/EditorProvider.jsx';
 import { PresetsProvider, usePresets } from './features/presets/PresetsProvider.jsx';
 import { InspirationProvider } from './features/inspire/InspirationProvider.jsx';
@@ -22,6 +23,7 @@ import { StraightenDial } from './features/controls/StraightenDial.jsx';
 import { useFocusNavigation } from './features/controls/ControlPad.jsx';
 
 const ShortcutsDialog = lazy(() => import('./components/ShortcutsDialog.jsx').then((m) => ({ default: m.ShortcutsDialog })));
+const AuthDialog = lazy(() => import('./features/auth/AuthDialog.jsx').then((m) => ({ default: m.AuthDialog })));
 const AllPresetsDialog = lazy(() => import('./features/presets/AllPresetsDialog.jsx').then((m) => ({ default: m.AllPresetsDialog })));
 const SavePresetDialog = lazy(() => import('./features/presets/SavePresetDialog.jsx').then((m) => ({ default: m.SavePresetDialog })));
 const CropPanel = lazy(() => import('./features/crop/CropPanel.jsx').then((m) => ({ default: m.CropPanel })));
@@ -35,15 +37,17 @@ import { DESKTOP_QUERY, useMediaQuery } from './lib/useMediaQuery.js';
 export default function App() {
   return (
     <ToastProvider>
-      <EditorProvider>
-        <PresetsProvider>
-          <InspirationProvider>
-            <CropProvider>
-              <Editor />
-            </CropProvider>
-          </InspirationProvider>
-        </PresetsProvider>
-      </EditorProvider>
+      <AuthProvider>
+        <EditorProvider>
+          <PresetsProvider>
+            <InspirationProvider>
+              <CropProvider>
+                <Editor />
+              </CropProvider>
+            </InspirationProvider>
+          </PresetsProvider>
+        </EditorProvider>
+      </AuthProvider>
     </ToastProvider>
   );
 }
@@ -51,6 +55,7 @@ export default function App() {
 function Editor() {
   const editor = useEditor();
   const { image, ui, setUi, openFile } = editor;
+  const { authenticated, openAuthModal } = useAuth();
   const { allPresetsOpen, openAllPresets, closeAllPresets } = usePresets();
   const crop = useCrop();
   const focus = useFocusNavigation();
@@ -63,7 +68,16 @@ function Editor() {
   const dragDepth = useRef(0);
 
   const chooseFile = useCallback(() => fileInput.current?.click(), []);
-  const savePreset = useCallback((draft = {}) => setPresetDraft(draft), []);
+  const savePreset = useCallback(
+    (draft = {}) => {
+      if (!authenticated) {
+        openAuthModal('login');
+        return;
+      }
+      setPresetDraft(draft);
+    },
+    [authenticated, openAuthModal],
+  );
 
   useHotkeys('mod+o', (e) => { e.preventDefault(); chooseFile(); });
   useHotkeys('mod+z', (e) => { e.preventDefault(); if (image) editor.undo(); });
@@ -164,6 +178,7 @@ function Editor() {
 
       <Suspense fallback={null}>
         <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        <AuthDialog />
         <SavePresetDialog draft={presetDraft} onClose={() => setPresetDraft(null)} />
         <AllPresetsDialog open={allPresetsOpen} onClose={closeAllPresets} onSavePreset={savePreset} />
       </Suspense>

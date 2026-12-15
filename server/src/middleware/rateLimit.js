@@ -18,7 +18,7 @@ export function rateLimit({ windowMs = 60_000, max = 120 } = {}) {
   timer.unref?.();
 
   return (req, _res, next) => {
-    const key = req.get('x-client-id') || req.ip || 'unknown';
+    const key = req.ip || req.get('x-client-id') || 'unknown';
     const now = Date.now();
     const cutoff = now - windowMs;
     const recent = (hits.get(key) ?? []).filter((t) => t > cutoff);

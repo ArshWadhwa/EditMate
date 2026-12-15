@@ -9,6 +9,7 @@ import { useEditor } from '../../state/EditorProvider.jsx';
 import { applyAdjustments } from '../../engine/pipeline.js';
 import { readPixels } from '../../engine/geometry.js';
 import { cx } from '../../components/ui.jsx';
+import { useAuth } from '../auth/AuthProvider.jsx';
 import { usePresets } from './PresetsProvider.jsx';
 
 const sameAdjustments = (a, b) => ADJUSTMENT_KEYS.every((k) => a[k] === b[k]);
@@ -81,19 +82,23 @@ function PresetCard({ preset, source, active, onApply, onDelete }) {
 
 export function PresetsDock({ onSavePreset }) {
   const { thumbnail, adjustments, apply, adjustmentsPristine: isPristine } = useEditor();
+  const { authenticated, openAuthModal } = useAuth();
   const { builtIn, saved, loading, canSave, status, deletePreset, openAllPresets } = usePresets();
   const source = useMemo(() => (thumbnail ? readPixels(thumbnail) : null), [thumbnail]);
 
   const onApply = (preset) => apply({ adjustments: preset.adjustments, styleDna: preset.styleDna ?? null }, `Apply “${preset.name}”`);
   const isActive = (preset) => !isPristine && sameAdjustments(preset.adjustments, adjustments);
 
-  const saveHint = !canSave
-    ? status === 'no-database'
-      ? 'Set MONGODB_URI to save'
-      : 'Start the API to save'
-    : isPristine
-      ? 'Make an edit first'
-      : 'Save current look';
+  const needsSignIn = status === 'online' && !authenticated;
+  const saveHint = needsSignIn
+    ? 'Sign in to sync'
+    : !canSave
+      ? status === 'no-database'
+        ? 'Set MONGODB_URI to save'
+        : 'Start the API to save'
+      : isPristine
+        ? 'Make an edit first'
+        : 'Save current look';
 
   const totalCount = builtIn.length + saved.length;
 
@@ -114,12 +119,17 @@ export function PresetsDock({ onSavePreset }) {
 
       <button
         type="button"
-        onClick={() => onSavePreset()}
-        disabled={!canSave || isPristine}
-        className="flex aspect-[124/127] w-[124px] shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 px-3 text-center transition-colors hover:border-white/35 disabled:opacity-45 disabled:hover:border-white/15"
+        onClick={() => (needsSignIn ? openAuthModal('login') : onSavePreset())}
+        disabled={!needsSignIn && (!canSave || isPristine)}
+        className={cx(
+          'flex aspect-[124/127] w-[124px] shrink-0 flex-col items-center justify-center gap-2 rounded-xl border px-3 text-center transition-colors disabled:opacity-45 disabled:hover:border-white/15',
+          needsSignIn
+            ? 'border-accent/45 bg-accent/[0.08] hover:border-accent/80 hover:bg-accent/15'
+            : 'border-dashed border-white/15 hover:border-white/35',
+        )}
       >
         <BookmarkPlus className="size-5 text-accent" />
-        <span className="text-[12px] font-bold">New preset</span>
+        <span className="text-[12px] font-bold">{needsSignIn ? 'Sign in' : 'New preset'}</span>
         <span className="text-[10px] leading-tight text-white/40">{saveHint}</span>
       </button>
 

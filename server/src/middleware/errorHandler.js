@@ -18,7 +18,10 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (err?.code === 11000) {
-    return res.status(409).json({ error: 'A preset with that name already exists' });
+    const message = err?.keyPattern?.email
+      ? 'An account with this email already exists'
+      : 'A preset with that name already exists';
+    return res.status(409).json({ error: message });
   }
 
   if (err?.type === 'entity.parse.failed') {

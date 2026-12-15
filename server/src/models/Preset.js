@@ -11,7 +11,7 @@ const adjustmentFields = Object.fromEntries(
 
 const presetSchema = new mongoose.Schema(
   {
-    clientId: { type: String, required: true, index: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 40 },
     adjustments: { type: new mongoose.Schema(adjustmentFields, { _id: false }), required: true },
     swatch: { type: [String], default: [] },
@@ -27,7 +27,7 @@ const presetSchema = new mongoose.Schema(
       transform(_doc, ret) {
         ret.id = ret._id.toString();
         delete ret._id;
-        delete ret.clientId;
+        delete ret.userId;
         return ret;
       },
     },
@@ -35,7 +35,7 @@ const presetSchema = new mongoose.Schema(
 );
 
 presetSchema.index(
-  { clientId: 1, name: 1 },
+  { userId: 1, name: 1 },
   { unique: true, collation: { locale: 'en', strength: 2 } },
 );
 

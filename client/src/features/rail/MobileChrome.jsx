@@ -2,8 +2,9 @@
  * Mobile navigation bar and top bar controls for smaller screens.
  */
 
-import { Bookmark, Crop, Eraser, ImageUp, Layers, Redo2, SlidersHorizontal, Sparkles, Undo2 } from 'lucide-react';
+import { Bookmark, Crop, Eraser, ImageUp, Layers, LogIn, LogOut, Redo2, SlidersHorizontal, Sparkles, Undo2 } from 'lucide-react';
 import { useEditor } from '../../state/EditorProvider.jsx';
+import { useAuth } from '../auth/AuthProvider.jsx';
 import { usePresets } from '../presets/PresetsProvider.jsx';
 import { API_STATUS_COPY } from '../../lib/useApiStatus.js';
 import { cx } from '../../components/ui.jsx';
@@ -35,17 +36,24 @@ function IconButton({ label, children, ...props }) {
 
 export function MobileTopBar({ onOpenFile }) {
   const { image, undo, redo, canUndo, canRedo } = useEditor();
+  const { user, authenticated, openAuthModal, logout } = useAuth();
   const { status } = usePresets();
   const api = API_STATUS_COPY[status];
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-1 px-3 pt-[env(safe-area-inset-top)]">
-      <div className="hairline grid h-8 w-10 shrink-0 place-items-center rounded-lg bg-ink-950 text-[12px] font-extrabold tracking-tight">EM</div>
+      <div className="hairline grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink-950">
+        <img src="/favicon.svg" alt="EditMate" className="size-6" />
+      </div>
       <div className="min-w-0 flex-1 px-2">
         <p className="truncate text-[13px] font-bold">{image ? image.name : 'EditMate'}</p>
         <p className="flex items-center gap-1.5 text-[10px] text-white/40" title={api.label}>
           <span className={cx('size-1.5 rounded-full', api.tone)} />
-          {status === 'online' ? 'Presets sync on' : 'Edits stay on this device'}
+          {status === 'online'
+            ? authenticated
+              ? `Synced · ${user.name}`
+              : 'Sign in to sync presets'
+            : 'Edits stay on this device'}
         </p>
       </div>
       <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
@@ -57,6 +65,20 @@ export function MobileTopBar({ onOpenFile }) {
       <IconButton label="Open photo" onClick={onOpenFile}>
         <ImageUp className="size-[18px]" />
       </IconButton>
+      {authenticated ? (
+        <IconButton label={`Sign out (${user.email})`} onClick={logout}>
+          <LogOut className="size-[18px]" />
+        </IconButton>
+      ) : (
+        <button
+          type="button"
+          onClick={() => openAuthModal('login')}
+          className="ml-1 flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 text-[12px] font-extrabold text-ink-950 shadow-sm shadow-accent/20 transition hover:brightness-110"
+        >
+          <LogIn className="size-3.5" />
+          <span>Sign in</span>
+        </button>
+      )}
     </header>
   );
 }
